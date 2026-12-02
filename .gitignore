@@ -1,0 +1,27 @@
+# Node / Astro
+node_modules/
+web-hub/node_modules/
+web-hub/dist/
+web-hub/.astro/
+.npm/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# QA / Playwright / Temp
+playwright-report/
+test-results/
+.tmp/
+*.log
+
+# Secrets / Env
+.env
+.env.*
+*.pem
+*.key
+
+# Built ZIP archives (reproducible via scripts/package_zips.py)
+products/dist/
