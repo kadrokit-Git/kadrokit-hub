@@ -55,31 +55,31 @@ All 4 Notion systems + root studio page are live in `Kadrokit’s Space` with br
 
 ### Part A: Paid Pro Packs (7 Downloadable ZIPs)
 
-| # | Gumroad Slug | Price | Upload ZIP (`products/dist/`) | Cover PNG (`assets/rendered/`) |
-| :-: | :--- | :-: | :--- | :--- |
-| 1 | `freelance-agency-os` | `$24` | `KadroKit-Freelance-Agency-OS-Pro.zip` (523.2 KB) | `gumroad-freelance-agency-os-1280x720.png` |
-| 2 | `indie-saas-launch-os` | `$29` | `KadroKit-Indie-SaaS-Launch-OS-Pro.zip` (523.1 KB) | `gumroad-indie-saas-launch-os-1280x720.png` |
-| 3 | `job-search-interview-crm` | `$15` | `KadroKit-Job-Search-Interview-CRM-Pro.zip` (508.7 KB) | `gumroad-job-search-interview-crm-1280x720.png` |
-| 4 | `ecommerce-profit-command` | `$24` | `KadroKit-Ecommerce-Profit-Command-Pro.zip` (523.7 KB) | `gumroad-ecommerce-profit-command-1280x720.png` |
-| 5 | `n8n-sales-ops-pack` | `$39` | `KadroKit-n8n-Sales-Ops-Pack-Pro.zip` (535.8 KB) | `gumroad-n8n-sales-ops-pack-1280x720.png` |
-| 6 | `n8n-finance-ops-pack` | `$29` | `KadroKit-n8n-Finance-Ops-Pack-Pro.zip` (519.7 KB) | `gumroad-n8n-finance-ops-pack-1280x720.png` |
-| 7 | `n8n-growth-ops-pack` | `$39` | `KadroKit-n8n-Growth-Ops-Pack-Pro.zip` (528.8 KB) | `gumroad-n8n-growth-ops-pack-1280x720.png` |
+| # | Gumroad Slug | Price | Upload ZIP (`products/dist/`) | Cover (`1280x720`) | Thumbnail (`600x600`) |
+| :-: | :--- | :-: | :--- | :--- | :--- |
+| 1 | `freelance-agency-os` | `$24` | `KadroKit-Freelance-Agency-OS-Pro.zip` (523.2 KB) | `gumroad-freelance-agency-os-1280x720.png` | `thumb-freelance-agency-os-600x600.png` |
+| 2 | `indie-saas-launch-os` | `$29` | `KadroKit-Indie-SaaS-Launch-OS-Pro.zip` (523.1 KB) | `gumroad-indie-saas-launch-os-1280x720.png` | `thumb-indie-saas-launch-os-600x600.png` |
+| 3 | `job-search-interview-crm` | `$15` | `KadroKit-Job-Search-Interview-CRM-Pro.zip` (508.7 KB) | `gumroad-job-search-interview-crm-1280x720.png` | `thumb-job-search-interview-crm-600x600.png` |
+| 4 | `ecommerce-profit-command` | `$24` | `KadroKit-Ecommerce-Profit-Command-Pro.zip` (523.7 KB) | `gumroad-ecommerce-profit-command-1280x720.png` | `thumb-ecommerce-profit-command-600x600.png` |
+| 5 | `n8n-sales-ops-pack` | `$39` | `KadroKit-n8n-Sales-Ops-Pack-Pro.zip` (535.8 KB) | `gumroad-n8n-sales-ops-pack-1280x720.png` | `thumb-n8n-sales-ops-pack-600x600.png` |
+| 6 | `n8n-finance-ops-pack` | `$29` | `KadroKit-n8n-Finance-Ops-Pack-Pro.zip` (519.7 KB) | `gumroad-n8n-finance-ops-pack-1280x720.png` | `thumb-n8n-finance-ops-pack-600x600.png` |
+| 7 | `n8n-growth-ops-pack` | `$39` | `KadroKit-n8n-Growth-Ops-Pack-Pro.zip` (528.8 KB) | `gumroad-n8n-growth-ops-pack-1280x720.png` | `thumb-n8n-growth-ops-pack-600x600.png` |
 
 ### Part B: Free Lite Lead Magnets (`$0+` PWYW — 4 Downloadable ZIPs)
 
-| # | Gumroad Slug | Price | Upload ZIP (`products/dist/`) | Cover PNG (`assets/rendered/`) |
-| :-: | :--- | :-: | :--- | :--- |
-| 8 | `freelance-portal-lite` | `$0+` | `KadroKit-Freelance-Portal-Lite.zip` (503.4 KB) | `gumroad-freelance-portal-lite-1280x720.png` |
-| 9 | `saas-launch-lite` | `$0+` | `KadroKit-SaaS-Launch-Lite.zip` (503.6 KB) | `gumroad-saas-launch-lite-1280x720.png` |
-| 10 | `job-crm-lite` | `$0+` | `KadroKit-Job-CRM-Lite.zip` (497.7 KB) | `gumroad-job-crm-lite-1280x720.png` |
-| 11 | `ecommerce-cogs-lite` | `$0+` | `KadroKit-Ecommerce-COGS-Lite.zip` (505.7 KB) | `gumroad-ecommerce-cogs-lite-1280x720.png` |
+| # | Gumroad Slug | Price | Upload ZIP (`products/dist/`) | Cover (`1280x720`) | Thumbnail (`600x600`) |
+| :-: | :--- | :-: | :--- | :--- | :--- |
+| 8 | `freelance-portal-lite` | `$0+` | `KadroKit-Freelance-Portal-Lite.zip` (503.4 KB) | `gumroad-freelance-portal-lite-1280x720.png` | `thumb-freelance-portal-lite-600x600.png` |
+| 9 | `saas-launch-lite` | `$0+` | `KadroKit-SaaS-Launch-Lite.zip` (503.6 KB) | `gumroad-saas-launch-lite-1280x720.png` | `thumb-saas-launch-lite-600x600.png` |
+| 10 | `job-crm-lite` | `$0+` | `KadroKit-Job-CRM-Lite.zip` (497.7 KB) | `gumroad-job-crm-lite-1280x720.png` | `thumb-job-crm-lite-600x600.png` |
+| 11 | `ecommerce-cogs-lite` | `$0+` | `KadroKit-Ecommerce-COGS-Lite.zip` (505.7 KB) | `gumroad-ecommerce-cogs-lite-1280x720.png` | `thumb-ecommerce-cogs-lite-600x600.png` |
 
 ### Part C: Storefront Value Bundles (2 Downloadable ZIPs)
 
-| # | Bundle Title | Price | Upload ZIP (`products/dist/`) | Cover PNG (`assets/rendered/`) |
-| :-: | :--- | :-: | :--- | :--- |
-| 12 | `KadroKit Notion Operator Bundle` (`$92` value) | `$69` | `KadroKit-Notion-Operator-Bundle.zip` (448.1 KB) | `kadrokit-banner-1600x400.png` |
-| 13 | `KadroKit n8n Automation Suite` (`$107` value) | `$79` | `KadroKit-n8n-Automation-Suite.zip` (459.1 KB) | `kadrokit-banner-1600x400.png` |
+| # | Bundle Title | Price | Upload ZIP (`products/dist/`) | Cover (`1600x400`) | Thumbnail (`600x600`) |
+| :-: | :--- | :-: | :--- | :--- | :--- |
+| 12 | `KadroKit Notion Operator Bundle` (`$92` value) | `$69` | `KadroKit-Notion-Operator-Bundle.zip` (448.1 KB) | `kadrokit-banner-1600x400.png` | `thumb-notion-operator-bundle-600x600.png` |
+| 13 | `KadroKit n8n Automation Suite` (`$107` value) | `$79` | `KadroKit-n8n-Automation-Suite.zip` (459.1 KB) | `kadrokit-banner-1600x400.png` | `thumb-n8n-automation-suite-600x600.png` |
 
 ---
 
