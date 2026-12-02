@@ -1,0 +1,5 @@
+Feature / Issue,Stage,Priority,Category,Target Date,ICE Score,Launch Blocker,Spec URL
+Stripe Checkout & Webhook Provisioning,Shipped,P0,Billing,2026-12-01,95,True,https://kadrokit.pages.dev
+Interactive Onboarding Checklist,Building,P0,Onboarding,2026-12-06,88,True,https://kadrokit.pages.dev
+Team Seat Invite Flow,QA,P1,Core App,2026-12-09,78,False,https://kadrokit.pages.dev
+Referral Partner Widget,Triage,P2,Growth,2026-12-18,64,False,https://kadrokit.pages.dev

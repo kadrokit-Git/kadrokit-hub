@@ -1,0 +1,6 @@
+Client Name,Status,Engagement,Monthly Value,Renewal Date,Portal URL,W-9 Signed,Primary Contact
+Northstar Labs,Active,Monthly Retainer,4800,2027-01-01,https://notion.so/northstar-portal,True,ops@example.com
+Veloce SaaS,Active,Fixed Sprint,3600,2026-12-20,https://notion.so/veloce-portal,True,founder@example.com
+Apex Commerce,Onboarding,Advisory,2900,2027-02-01,https://notion.so/apex-portal,True,growth@example.com
+Kestrel Media,Lead,Monthly Retainer,3000,2026-12-15,https://notion.so/kestrel-portal,False,hello@example.com
+Lumen AI,Completed,Fixed Sprint,6400,2026-11-30,https://notion.so/lumen-portal,True,product@example.com

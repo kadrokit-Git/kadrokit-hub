@@ -1,0 +1,213 @@
+{
+  "name": "KadroKit Sales Ops 08 \u2014 Weekly Weighted Pipeline Forecast",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sales Ops #08: Weekly Weighted Pipeline Forecast\n\nRuns every Friday at 15:00 UTC. Reads active deals from Notion, computes stage-weighted forecast, generates executive risk commentary, and posts to Slack.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "5c2f4afc-ec06-579d-aa3c-c947e693e108",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                5
+              ],
+              "triggerAtHour": 15,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "24b573d5-ea9c-5a5c-8630-f1b5a41d96b7",
+      "name": "Friday 15:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DEALS_DB_ID",
+          "mode": "id"
+        },
+        "limit": 100,
+        "options": {}
+      },
+      "id": "c4767d19-ae08-5667-8321-9777bc3294a0",
+      "name": "Fetch Open Deals",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        440
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "REPLACE_WITH_NOTION_CRED_ID",
+          "name": "Notion Integration"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const stageWeight = { Discovery: 0.2, Proposal: 0.5, Negotiation: 0.8, 'Closed Won': 1.0 };\nlet unweighted = 0, weighted = 0, count = 0;\nfor (const it of $input.all()) {\n  const val = Number(it.json.property_value || it.json.value || 0);\n  const st = it.json.property_stage || 'Discovery';\n  if (st === 'Closed Lost') continue;\n  count += 1; unweighted += val; weighted += val * (stageWeight[st] ?? 0.25);\n}\nreturn [{ json: { deal_count: count, unweighted_usd: Math.round(unweighted), weighted_usd: Math.round(weighted) } }];"
+      },
+      "id": "6c5609c6-4b57-5f45-a42d-b9cb5d864cf6",
+      "name": "Compute Weighted Forecast",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: \"Provide a 2-sentence pipeline forecast summary as JSON: {\\\"commentary\\\": string}.\" }, { role: 'user', content: `Open deals: ${$json.deal_count}, Unweighted: $${$json.unweighted_usd}, Weighted: $${$json.weighted_usd}` }] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "3c6ca360-d81b-528b-8d36-2b5c9205627f",
+      "name": "Executive Commentary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        440
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CRED_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000EXEC00",
+          "mode": "id"
+        },
+        "text": "=:chart_with_upwards_trend: *Weekly Pipeline Forecast*\n\u2022 Active Deals: {{ $('Compute Weighted Forecast').first().json.deal_count }}\n\u2022 Unweighted Pipeline: ${{ $('Compute Weighted Forecast').first().json.unweighted_usd }}\n\u2022 Weighted Forecast: *${{ $('Compute Weighted Forecast').first().json.weighted_usd }}*\n{{ JSON.parse($json.choices[0].message.content).commentary }}",
+        "otherOptions": {}
+      },
+      "id": "0dfef04d-8d23-57c1-942b-fdac098dcfa6",
+      "name": "Post Executive Forecast",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        440
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Friday 15:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Fetch Open Deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Open Deals": {
+      "main": [
+        [
+          {
+            "node": "Compute Weighted Forecast",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Weighted Forecast": {
+      "main": [
+        [
+          {
+            "node": "Executive Commentary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Executive Commentary": {
+      "main": [
+        [
+          {
+            "node": "Post Executive Forecast",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "22232e73-62f1-5c0c-b3be-924132575c3c",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "c02f6292-edf6-57eb-ac7e-b07813d68442",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "da3ba01e-177e-5d19-bc0c-647e3624130b",
+      "name": "sales-ops"
+    }
+  ]
+}

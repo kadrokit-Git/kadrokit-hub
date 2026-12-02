@@ -1,0 +1,169 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { TOOLS } from '../../data/catalog';
+
+const tool = TOOLS.find((t) => t.slug === 'freelance-rate-calculator')!;
+---
+<ToolLayout tool={tool}>
+  <div class="grid gap-6 lg:grid-cols-12">
+    <!-- Inputs -->
+    <div class="lg:col-span-5 kk-card p-5 space-y-4">
+      <h2 class="text-sm font-semibold text-[#F8FAFC]">Income &amp; Capacity Inputs</h2>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="fr-income" class="block text-xs font-mono text-[#94A3B8] mb-1">Target Net Income ($/yr)</label>
+          <input id="fr-income" type="number" value="95000" min="0" step="1000" class="kk-input font-mono" />
+        </div>
+        <div>
+          <label for="fr-overhead" class="block text-xs font-mono text-[#94A3B8] mb-1">Annual Expenses ($/yr)</label>
+          <input id="fr-overhead" type="number" value="6000" min="0" step="250" class="kk-input font-mono" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="fr-tax" class="block text-xs font-mono text-[#94A3B8] mb-1">Effective Tax Rate (%)</label>
+          <input id="fr-tax" type="number" value="28" min="0" max="60" step="1" class="kk-input font-mono" />
+        </div>
+        <div>
+          <label for="fr-buffer" class="block text-xs font-mono text-[#94A3B8] mb-1">Profit / Scope Buffer (%)</label>
+          <input id="fr-buffer" type="number" value="20" min="0" max="100" step="1" class="kk-input font-mono" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="fr-hours" class="block text-xs font-mono text-[#94A3B8] mb-1">Billable Hours / Week</label>
+          <input id="fr-hours" type="number" value="25" min="1" max="60" step="1" class="kk-input font-mono" />
+        </div>
+        <div>
+          <label for="fr-weeks" class="block text-xs font-mono text-[#94A3B8] mb-1">Working Weeks / Year</label>
+          <input id="fr-weeks" type="number" value="48" min="1" max="52" step="1" class="kk-input font-mono" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Outputs -->
+    <div class="lg:col-span-7 kk-card p-5 space-y-5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-[#F8FAFC]">Calculated Rates &amp; Tax Reserve</h2>
+        <button id="fr-copy-btn" type="button" class="kk-btn-primary text-xs py-1.5 px-3">Copy Summary</button>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div class="rounded-lg bg-[#1E293B] p-4 border border-[#22D3EE]/30">
+          <div class="text-[11px] font-mono text-[#94A3B8]">Recommended Hourly</div>
+          <div id="fr-out-rec" class="mt-1 font-mono text-2xl font-bold text-[#22D3EE]">$0</div>
+        </div>
+        <div class="rounded-lg bg-[#1E293B] p-4 border border-slate-400/15">
+          <div class="text-[11px] font-mono text-[#94A3B8]">Minimum Viable Hourly</div>
+          <div id="fr-out-min" class="mt-1 font-mono text-2xl font-bold text-[#F8FAFC]">$0</div>
+        </div>
+        <div class="rounded-lg bg-[#1E293B] p-4 border border-[#34D399]/30">
+          <div class="text-[11px] font-mono text-[#94A3B8]">Full Day Rate (8h)</div>
+          <div id="fr-out-day" class="mt-1 font-mono text-2xl font-bold text-[#34D399]">$0</div>
+        </div>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div class="rounded-lg bg-[#020617] border border-slate-400/15 p-3.5">
+          <div class="text-[11px] font-mono text-[#94A3B8]">10h/mo Retainer</div>
+          <div id="fr-ret-10" class="mt-1 font-mono text-lg font-semibold text-[#F8FAFC]">$0</div>
+        </div>
+        <div class="rounded-lg bg-[#020617] border border-slate-400/15 p-3.5">
+          <div class="text-[11px] font-mono text-[#94A3B8]">20h/mo Retainer</div>
+          <div id="fr-ret-20" class="mt-1 font-mono text-lg font-semibold text-[#F8FAFC]">$0</div>
+        </div>
+        <div class="rounded-lg bg-[#020617] border border-slate-400/15 p-3.5">
+          <div class="text-[11px] font-mono text-[#94A3B8]">40h/mo Retainer</div>
+          <div id="fr-ret-40" class="mt-1 font-mono text-lg font-semibold text-[#F8FAFC]">$0</div>
+        </div>
+      </div>
+
+      <div class="rounded-lg bg-[#1E293B]/60 border border-slate-400/15 p-4 text-xs font-mono space-y-1.5 text-[#94A3B8]">
+        <div class="flex justify-between">
+          <span>Annual Gross Revenue Target:</span>
+          <span id="fr-gross" class="text-[#F8FAFC] font-semibold">$0</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Annual Billable Hours:</span>
+          <span id="fr-billable" class="text-[#F8FAFC] font-semibold">0 hrs</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Quarterly Tax Set-Aside:</span>
+          <span id="fr-quarterly-tax" class="text-[#34D399] font-semibold">$0 / qtr</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var ids = ['fr-income', 'fr-overhead', 'fr-tax', 'fr-buffer', 'fr-hours', 'fr-weeks'];
+      var els = {};
+      ids.forEach(function (id) { els[id] = document.getElementById(id); });
+
+      var outRec = document.getElementById('fr-out-rec');
+      var outMin = document.getElementById('fr-out-min');
+      var outDay = document.getElementById('fr-out-day');
+      var ret10 = document.getElementById('fr-ret-10');
+      var ret20 = document.getElementById('fr-ret-20');
+      var ret40 = document.getElementById('fr-ret-40');
+      var grossEl = document.getElementById('fr-gross');
+      var billableEl = document.getElementById('fr-billable');
+      var qTaxEl = document.getElementById('fr-quarterly-tax');
+      var copyBtn = document.getElementById('fr-copy-btn');
+
+      var latestSummary = '';
+
+      function fmt(n) {
+        return '$' + Math.round(n).toLocaleString('en-US');
+      }
+
+      function calc() {
+        var netTarget = Math.max(0, parseFloat(els['fr-income'].value) || 0);
+        var overhead = Math.max(0, parseFloat(els['fr-overhead'].value) || 0);
+        var taxRate = Math.min(0.85, Math.max(0, (parseFloat(els['fr-tax'].value) || 0) / 100));
+        var buffer = Math.max(0, (parseFloat(els['fr-buffer'].value) || 0) / 100);
+        var hrsWk = Math.max(1, parseFloat(els['fr-hours'].value) || 1);
+        var wksYr = Math.max(1, parseFloat(els['fr-weeks'].value) || 1);
+
+        var preTaxProfitNeeded = netTarget / Math.max(0.15, 1 - taxRate);
+        var grossRevenue = preTaxProfitNeeded + overhead;
+        var billableHours = hrsWk * wksYr;
+        var minHourly = grossRevenue / billableHours;
+        var recHourly = minHourly * (1 + buffer);
+        var annualTax = preTaxProfitNeeded - netTarget;
+
+        outMin.textContent = fmt(minHourly) + '/hr';
+        outRec.textContent = fmt(recHourly) + '/hr';
+        outDay.textContent = fmt(recHourly * 8);
+        ret10.textContent = fmt(recHourly * 10) + '/mo';
+        ret20.textContent = fmt(recHourly * 20) + '/mo';
+        ret40.textContent = fmt(recHourly * 40) + '/mo';
+        grossEl.textContent = fmt(grossRevenue);
+        billableEl.textContent = Math.round(billableHours).toLocaleString('en-US') + ' hrs';
+        qTaxEl.textContent = fmt(annualTax / 4) + ' / qtr';
+
+        latestSummary =
+          'KadroKit Freelance Rate Summary\n' +
+          '- Recommended Hourly Rate: ' + fmt(recHourly) + '/hr\n' +
+          '- Minimum Viable Rate: ' + fmt(minHourly) + '/hr\n' +
+          '- Day Rate (8h): ' + fmt(recHourly * 8) + '\n' +
+          '- Monthly Retainers: 10h ' + fmt(recHourly * 10) + ' | 20h ' + fmt(recHourly * 20) + ' | 40h ' + fmt(recHourly * 40) + '\n' +
+          '- Quarterly Tax Reserve: ' + fmt(annualTax / 4);
+      }
+
+      ids.forEach(function (id) { els[id].addEventListener('input', calc); });
+      copyBtn.addEventListener('click', function () {
+        navigator.clipboard.writeText(latestSummary).then(function () {
+          copyBtn.textContent = 'Copied!';
+          setTimeout(function () { copyBtn.textContent = 'Copy Summary'; }, 1500);
+        });
+      });
+
+      calc();
+    })();
+  </script>
+</ToolLayout>

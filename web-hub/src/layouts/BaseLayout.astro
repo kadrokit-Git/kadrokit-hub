@@ -1,0 +1,211 @@
+---
+import '../styles/global.css';
+import { BRAND } from '../data/catalog';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  includeGumroad?: boolean;
+}
+
+const {
+  title,
+  description,
+  canonicalPath = Astro.url.pathname,
+  jsonLd,
+  includeGumroad = false,
+} = Astro.props;
+
+const normalizedPath = canonicalPath === '/' ? '/' : canonicalPath.replace(/\/+$/, '');
+const canonicalUrl = `${BRAND.siteUrl}${normalizedPath}`;
+const currentPath = Astro.url.pathname === '/' ? '/' : Astro.url.pathname.replace(/\/+$/, '');
+---
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <!-- OpenGraph & Twitter -->
+    <meta property="og:site_name" content={BRAND.name} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={BRAND.ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={BRAND.ogImage} />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    {jsonLd && (
+      <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    )}
+
+    {includeGumroad && (
+      <script src="https://gumroad.com/js/gumroad.js"></script>
+    )}
+  </head>
+  <body class="bg-[#020617] text-[#F8FAFC] flex flex-col min-h-screen selection:bg-[#22D3EE]/30 selection:text-[#F8FAFC]">
+    <header
+      id="site-header"
+      class="sticky top-0 z-40 border-b border-slate-400/15 bg-[#020617]/90 backdrop-blur-md"
+    >
+      <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+        <a href="/" class="flex items-center gap-2.5 group">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0F172A] border border-[#22D3EE]/40 text-[#22D3EE] font-mono font-bold text-sm shadow-sm group-hover:border-[#22D3EE] transition-colors">
+            KK
+          </span>
+          <div class="flex flex-col">
+            <span class="font-semibold tracking-tight text-[#F8FAFC] leading-none">
+              KadroKit
+            </span>
+            <span class="text-[11px] font-mono text-[#94A3B8] leading-tight mt-0.5">
+              ops.utilities
+            </span>
+          </div>
+        </a>
+
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-1">
+          <a
+            href="/tools"
+            class={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+              currentPath.startsWith('/tools')
+                ? 'bg-[#1E293B] text-[#22D3EE]'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#0F172A]'
+            }`}
+          >
+            Tools (8)
+          </a>
+          <a
+            href="/widgets"
+            class={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+              currentPath.startsWith('/widgets')
+                ? 'bg-[#1E293B] text-[#22D3EE]'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#0F172A]'
+            }`}
+          >
+            Notion Widgets (4)
+          </a>
+          <a
+            href="/packs"
+            class={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+              currentPath === '/packs'
+                ? 'bg-[#1E293B] text-[#34D399]'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#0F172A]'
+            }`}
+          >
+            Pro Packs
+          </a>
+          <a
+            href="/about"
+            class={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+              currentPath === '/about'
+                ? 'bg-[#1E293B] text-[#F8FAFC]'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#0F172A]'
+            }`}
+          >
+            About
+          </a>
+        </nav>
+
+        <div class="flex items-center gap-2.5">
+          <a
+            href="/packs"
+            class="rounded-lg bg-[#22D3EE] px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-[#020617] hover:brightness-110 transition-all"
+          >
+            Browse Packs
+          </a>
+        </div>
+      </div>
+      <!-- Mobile quick nav -->
+      <div class="flex md:hidden border-t border-slate-400/10 px-4 py-2 gap-3 overflow-x-auto text-xs">
+        <a href="/tools" class="text-[#94A3B8] hover:text-[#22D3EE] whitespace-nowrap">Tools (8)</a>
+        <a href="/widgets" class="text-[#94A3B8] hover:text-[#22D3EE] whitespace-nowrap">Widgets (4)</a>
+        <a href="/packs" class="text-[#34D399] hover:underline whitespace-nowrap">Pro Packs</a>
+        <a href="/about" class="text-[#94A3B8] hover:text-[#F8FAFC] whitespace-nowrap">About</a>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    <footer
+      id="site-footer"
+      class="border-t border-slate-400/15 bg-[#020617] mt-16"
+    >
+      <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <div class="flex items-center gap-2 mb-3">
+              <span class="flex h-7 w-7 items-center justify-center rounded-md bg-[#0F172A] border border-[#22D3EE]/40 text-[#22D3EE] font-mono font-bold text-xs">
+                KK
+              </span>
+              <span class="font-semibold text-[#F8FAFC]">KadroKit</span>
+            </div>
+            <p class="text-xs leading-relaxed text-[#94A3B8]">
+              {BRAND.tagline}. Client-side precision utilities built for operators, agencies, and indie SaaS founders.
+            </p>
+          </div>
+
+          <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] mb-3">
+              Utilities & Widgets
+            </h3>
+            <ul class="space-y-2 text-xs text-[#94A3B8]">
+              <li><a href="/tools" class="hover:text-[#22D3EE]">All 8 Web Micro-Tools</a></li>
+              <li><a href="/widgets" class="hover:text-[#22D3EE]">4 Embeddable Notion Widgets</a></li>
+              <li><a href="/tools/n8n-cron-builder" class="hover:text-[#22D3EE]">n8n Cron Builder</a></li>
+              <li><a href="/tools/notion-formula-builder" class="hover:text-[#22D3EE]">Notion Formula 2.0 Builder</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] mb-3">
+              Systems & Packs
+            </h3>
+            <ul class="space-y-2 text-xs text-[#94A3B8]">
+              <li><a href="/packs" class="hover:text-[#34D399]">All 7 Pro Packs + 4 Free Templates</a></li>
+              <li><a href={BRAND.gumroadBase} target="_blank" rel="noopener" class="hover:text-[#22D3EE]">Gumroad Storefront</a></li>
+              <li><a href={BRAND.githubUrl} target="_blank" rel="noopener" class="hover:text-[#22D3EE]">GitHub Repository</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] mb-3">
+              Company & Legal
+            </h3>
+            <ul class="space-y-2 text-xs text-[#94A3B8]">
+              <li><a href="/about" class="hover:text-[#22D3EE]">About KadroKit</a></li>
+              <li><a href="/privacy" class="hover:text-[#22D3EE]">Privacy Policy</a></li>
+              <li><a href="/terms" class="hover:text-[#22D3EE]">Terms of Use</a></li>
+              <li><a href={`mailto:${BRAND.email}`} class="hover:text-[#22D3EE]">{BRAND.email}</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="mt-8 border-t border-slate-400/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#94A3B8]">
+          <p>© {new Date().getFullYear()} KadroKit. Zero-tracking client-side utilities.</p>
+          <p class="font-mono text-[11px]">https://kadrokit.pages.dev</p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,138 @@
+---
+import WidgetLayout from '../../layouts/WidgetLayout.astro';
+import { WIDGETS } from '../../data/catalog';
+
+const widget = WIDGETS.find((w) => w.slug === 'progress')!;
+---
+<WidgetLayout widget={widget}>
+  <div id="progress-widget" class="space-y-4">
+    <div class="flex flex-wrap gap-1.5" id="prog-mode-tabs">
+      {['year', 'quarter', 'month', 'week'].map((m) => (
+        <button
+          type="button"
+          data-mode={m}
+          class="prog-tab rounded-md px-2.5 py-1 text-[11px] font-mono uppercase cursor-pointer border widget-elevated transition-colors"
+        >
+          {m}
+        </button>
+      ))}
+    </div>
+
+    <div>
+      <div class="flex items-baseline justify-between mb-1.5">
+        <span id="prog-label" class="text-xs font-mono widget-muted">Year Progress</span>
+        <span id="prog-pct" class="text-2xl font-mono font-bold widget-accent-text">0.0%</span>
+      </div>
+      <div class="h-3.5 w-full rounded-full overflow-hidden widget-elevated p-0.5">
+        <div
+          id="prog-bar"
+          class="h-full rounded-full transition-all duration-300"
+          style="width: 0%; background-color: var(--kk-accent);"
+        ></div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2 text-center">
+      <div class="widget-elevated rounded-lg p-2.5">
+        <div id="prog-elapsed" class="font-mono text-sm font-semibold">0d</div>
+        <div class="text-[10px] widget-muted uppercase mt-0.5">Elapsed</div>
+      </div>
+      <div class="widget-elevated rounded-lg p-2.5">
+        <div id="prog-remaining" class="font-mono text-sm font-semibold">0d</div>
+        <div class="text-[10px] widget-muted uppercase mt-0.5">Remaining</div>
+      </div>
+      <div class="widget-elevated rounded-lg p-2.5">
+        <div id="prog-total" class="font-mono text-sm font-semibold">0d</div>
+        <div class="text-[10px] widget-muted uppercase mt-0.5">Total</div>
+      </div>
+    </div>
+
+    <div id="prog-range" class="text-[11px] font-mono widget-muted text-center"></div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var mode = (params.get('mode') || 'year').toLowerCase();
+      if (['year', 'quarter', 'month', 'week', 'custom'].indexOf(mode) === -1) mode = 'year';
+
+      var labelEl = document.getElementById('prog-label');
+      var pctEl = document.getElementById('prog-pct');
+      var barEl = document.getElementById('prog-bar');
+      var elapsedEl = document.getElementById('prog-elapsed');
+      var remainingEl = document.getElementById('prog-remaining');
+      var totalEl = document.getElementById('prog-total');
+      var rangeEl = document.getElementById('prog-range');
+      var tabs = document.querySelectorAll('.prog-tab');
+
+      function getBounds(activeMode) {
+        var now = new Date();
+        var y = now.getFullYear();
+        var m = now.getMonth();
+        var start, end, label;
+
+        if (activeMode === 'custom' && params.get('start') && params.get('end')) {
+          start = new Date(params.get('start') + 'T00:00:00');
+          end = new Date(params.get('end') + 'T23:59:59');
+          label = 'Custom Goal';
+        } else if (activeMode === 'quarter') {
+          var q = Math.floor(m / 3);
+          start = new Date(y, q * 3, 1, 0, 0, 0);
+          end = new Date(y, q * 3 + 3, 1, 0, 0, 0);
+          label = 'Q' + (q + 1) + ' ' + y + ' Progress';
+        } else if (activeMode === 'month') {
+          start = new Date(y, m, 1, 0, 0, 0);
+          end = new Date(y, m + 1, 1, 0, 0, 0);
+          label = now.toLocaleString('en-US', { month: 'long' }) + ' Progress';
+        } else if (activeMode === 'week') {
+          var day = now.getDay();
+          var diffToMon = (day === 0 ? -6 : 1) - day;
+          start = new Date(y, m, now.getDate() + diffToMon, 0, 0, 0);
+          end = new Date(start.getTime() + 7 * 86400000);
+          label = 'Week Progress';
+        } else {
+          start = new Date(y, 0, 1, 0, 0, 0);
+          end = new Date(y + 1, 0, 1, 0, 0, 0);
+          label = y + ' Year Progress';
+        }
+        return { start: start, end: end, now: now, label: label };
+      }
+
+      function render() {
+        var b = getBounds(mode);
+        var totalMs = Math.max(1, b.end.getTime() - b.start.getTime());
+        var elapsedMs = Math.min(totalMs, Math.max(0, b.now.getTime() - b.start.getTime()));
+        var pct = (elapsedMs / totalMs) * 100;
+        var dayMs = 86400000;
+        var totalDays = Math.round(totalMs / dayMs);
+        var elapsedDays = Math.floor(elapsedMs / dayMs);
+        var remainingDays = Math.max(0, totalDays - elapsedDays);
+
+        labelEl.textContent = b.label;
+        pctEl.textContent = pct.toFixed(1) + '%';
+        barEl.style.width = pct.toFixed(2) + '%';
+        elapsedEl.textContent = elapsedDays + 'd';
+        remainingEl.textContent = remainingDays + 'd';
+        totalEl.textContent = totalDays + 'd';
+        rangeEl.textContent =
+          b.start.toISOString().slice(0, 10) + ' → ' + new Date(b.end.getTime() - 1000).toISOString().slice(0, 10);
+
+        tabs.forEach(function (t) {
+          var isActive = t.getAttribute('data-mode') === mode;
+          t.style.borderColor = isActive ? 'var(--kk-accent)' : '';
+          t.style.color = isActive ? 'var(--kk-accent)' : '';
+          t.style.fontWeight = isActive ? '700' : '500';
+        });
+      }
+
+      tabs.forEach(function (t) {
+        t.addEventListener('click', function () {
+          mode = t.getAttribute('data-mode') || 'year';
+          render();
+        });
+      });
+
+      render();
+    })();
+  </script>
+</WidgetLayout>

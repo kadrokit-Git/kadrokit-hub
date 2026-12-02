@@ -1,0 +1,286 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { TOOLS } from '../../data/catalog';
+
+const tool = TOOLS.find((t) => t.slug === 'n8n-cron-builder')!;
+---
+<ToolLayout tool={tool}>
+  <div class="grid gap-6 lg:grid-cols-12">
+    <!-- Left Controls -->
+    <div class="lg:col-span-6 kk-card p-5 space-y-5">
+      <div>
+        <span class="block text-xs font-mono text-[#94A3B8] mb-2">Quick n8n Schedule Presets</span>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-cron="*/15 * * * *" class="cron-preset kk-btn-secondary text-xs py-1 px-2.5">Every 15m</button>
+          <button type="button" data-cron="0 * * * *" class="cron-preset kk-btn-secondary text-xs py-1 px-2.5">Hourly</button>
+          <button type="button" data-cron="0 9 * * 1-5" class="cron-preset kk-btn-secondary text-xs py-1 px-2.5">Weekdays 9 AM</button>
+          <button type="button" data-cron="0 8 * * 1" class="cron-preset kk-btn-secondary text-xs py-1 px-2.5">Monday 8 AM</button>
+          <button type="button" data-cron="0 0 1 * *" class="cron-preset kk-btn-secondary text-xs py-1 px-2.5">Monthly 1st</button>
+        </div>
+      </div>
+
+      <div>
+        <label for="cron-full" class="block text-xs font-mono text-[#94A3B8] mb-1.5">
+          Cron Expression (5-Field: min hour dom month dow)
+        </label>
+        <div class="flex gap-2">
+          <input id="cron-full" type="text" value="0 9 * * 1-5" class="kk-input font-mono text-base text-[#22D3EE]" />
+          <button id="cron-copy-expr" type="button" class="kk-btn-primary text-xs shrink-0">Copy Cron</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-5 gap-2">
+        <div>
+          <label for="c-min" class="block text-[11px] font-mono text-[#94A3B8] mb-1">Minute</label>
+          <input id="c-min" type="text" value="0" class="kk-input font-mono text-xs text-center" />
+        </div>
+        <div>
+          <label for="c-hour" class="block text-[11px] font-mono text-[#94A3B8] mb-1">Hour</label>
+          <input id="c-hour" type="text" value="9" class="kk-input font-mono text-xs text-center" />
+        </div>
+        <div>
+          <label for="c-dom" class="block text-[11px] font-mono text-[#94A3B8] mb-1">Day (Mo)</label>
+          <input id="c-dom" type="text" value="*" class="kk-input font-mono text-xs text-center" />
+        </div>
+        <div>
+          <label for="c-mon" class="block text-[11px] font-mono text-[#94A3B8] mb-1">Month</label>
+          <input id="c-mon" type="text" value="*" class="kk-input font-mono text-xs text-center" />
+        </div>
+        <div>
+          <label for="c-dow" class="block text-[11px] font-mono text-[#94A3B8] mb-1">Weekday</label>
+          <input id="c-dow" type="text" value="1-5" class="kk-input font-mono text-xs text-center" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-mono text-[#94A3B8]">Preview Timezone</span>
+        <div class="flex gap-2">
+          <button type="button" id="tz-utc" class="kk-btn-primary text-xs py-1 px-3">UTC</button>
+          <button type="button" id="tz-local" class="kk-btn-secondary text-xs py-1 px-3">Local</button>
+        </div>
+      </div>
+
+      <div class="rounded-lg bg-[#1E293B]/70 border border-slate-400/15 p-4">
+        <div class="text-[11px] font-mono text-[#94A3B8] uppercase">Human Summary</div>
+        <div id="cron-summary" class="mt-1 text-sm font-medium text-[#F8FAFC]"></div>
+      </div>
+    </div>
+
+    <!-- Right Outputs -->
+    <div class="lg:col-span-6 space-y-5">
+      <div class="kk-card p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-[#F8FAFC]">Next 5 Execution Times</h2>
+          <span id="cron-valid-badge" class="rounded px-2 py-0.5 text-[11px] font-mono bg-[#34D399]/15 text-[#34D399]">Valid</span>
+        </div>
+        <ul id="cron-next-runs" class="space-y-2 font-mono text-xs text-[#F8FAFC]"></ul>
+      </div>
+
+      <div class="kk-card p-5">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-semibold text-[#F8FAFC]">n8n Schedule Trigger Node JSON</h2>
+          <button id="cron-copy-json" type="button" class="kk-btn-secondary text-xs py-1 px-2.5">Copy JSON</button>
+        </div>
+        <pre id="cron-node-json" class="overflow-x-auto rounded-lg bg-[#020617] border border-slate-400/15 p-3 font-mono text-[11px] text-[#34D399]"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var fullEl = document.getElementById('cron-full');
+      var fields = [
+        document.getElementById('c-min'),
+        document.getElementById('c-hour'),
+        document.getElementById('c-dom'),
+        document.getElementById('c-mon'),
+        document.getElementById('c-dow'),
+      ];
+      var summaryEl = document.getElementById('cron-summary');
+      var runsEl = document.getElementById('cron-next-runs');
+      var badgeEl = document.getElementById('cron-valid-badge');
+      var jsonEl = document.getElementById('cron-node-json');
+      var tzUtcBtn = document.getElementById('tz-utc');
+      var tzLocalBtn = document.getElementById('tz-local');
+      var copyExprBtn = document.getElementById('cron-copy-expr');
+      var copyJsonBtn = document.getElementById('cron-copy-json');
+      var useUtc = true;
+
+      function parsePart(expr, min, max) {
+        var allowed = {};
+        var parts = expr.split(',');
+        for (var i = 0; i < parts.length; i++) {
+          var p = parts[i].trim();
+          if (!p) return null;
+          var step = 1;
+          var rangePart = p;
+          if (p.indexOf('/') !== -1) {
+            var sp = p.split('/');
+            if (sp.length !== 2) return null;
+            rangePart = sp[0];
+            step = parseInt(sp[1], 10);
+            if (!step || step < 1) return null;
+          }
+          var start = min;
+          var end = max;
+          if (rangePart !== '*') {
+            if (rangePart.indexOf('-') !== -1) {
+              var rp = rangePart.split('-');
+              if (rp.length !== 2) return null;
+              start = parseInt(rp[0], 10);
+              end = parseInt(rp[1], 10);
+            } else {
+              start = parseInt(rangePart, 10);
+              end = p.indexOf('/') !== -1 ? max : start;
+            }
+          }
+          if (isNaN(start) || isNaN(end) || start < min || end > max || start > end) return null;
+          for (var v = start; v <= end; v += step) {
+            allowed[v] = true;
+          }
+        }
+        return allowed;
+      }
+
+      function describe(parts) {
+        var m = parts[0], h = parts[1], dom = parts[2], mon = parts[3], dow = parts[4];
+        if (m === '*/15' && h === '*' && dom === '*' && mon === '*' && dow === '*') return 'Runs every 15 minutes, 24/7.';
+        if (m === '0' && h === '*' && dom === '*' && mon === '*' && dow === '*') return 'Runs at the top of every hour.';
+        if (dom === '*' && mon === '*' && dow === '1-5') return 'Runs Monday–Friday at ' + h.padStart(2, '0') + ':' + m.padStart(2, '0') + '.';
+        if (dom === '*' && mon === '*' && dow === '1') return 'Runs every Monday at ' + h.padStart(2, '0') + ':' + m.padStart(2, '0') + '.';
+        return 'Runs on minute [' + m + '], hour [' + h + '], day [' + dom + '], month [' + mon + '], weekday [' + dow + '].';
+      }
+
+      function computeNextRuns(expr) {
+        var parts = expr.trim().split(/\s+/);
+        if (parts.length !== 5) return { error: 'Must have exactly 5 space-separated fields.' };
+
+        var minSet = parsePart(parts[0], 0, 59);
+        var hrSet = parsePart(parts[1], 0, 23);
+        var domSet = parsePart(parts[2], 1, 31);
+        var monSet = parsePart(parts[3], 1, 12);
+        var dowRaw = parsePart(parts[4], 0, 7);
+        if (!minSet || !hrSet || !domSet || !monSet || !dowRaw) {
+          return { error: 'Invalid cron field syntax or out-of-range value.' };
+        }
+        if (dowRaw[7]) dowRaw[0] = true;
+
+        var results = [];
+        var cursor = new Date();
+        cursor.setSeconds(0, 0);
+        cursor.setMinutes(cursor.getMinutes() + 1);
+
+        var maxIterations = 60 * 24 * 60; // up to 60 days ahead
+        for (var i = 0; i < maxIterations && results.length < 5; i++) {
+          var mm = useUtc ? cursor.getUTCMinutes() : cursor.getMinutes();
+          var hh = useUtc ? cursor.getUTCHours() : cursor.getHours();
+          var dd = useUtc ? cursor.getUTCDate() : cursor.getDate();
+          var mo = (useUtc ? cursor.getUTCMonth() : cursor.getMonth()) + 1;
+          var dw = useUtc ? cursor.getUTCDay() : cursor.getDay();
+
+          if (minSet[mm] && hrSet[hh] && domSet[dd] && monSet[mo] && dowRaw[dw]) {
+            results.push(new Date(cursor.getTime()));
+          }
+          cursor.setMinutes(cursor.getMinutes() + 1);
+        }
+        return { runs: results, parts: parts };
+      }
+
+      function updateFromFull() {
+        var expr = fullEl.value.trim();
+        var parts = expr.split(/\s+/);
+        if (parts.length === 5) {
+          for (var i = 0; i < 5; i++) fields[i].value = parts[i];
+        }
+        var res = computeNextRuns(expr);
+        runsEl.innerHTML = '';
+        if (res.error) {
+          badgeEl.textContent = 'Invalid';
+          badgeEl.className = 'rounded px-2 py-0.5 text-[11px] font-mono bg-rose-500/20 text-rose-300';
+          summaryEl.textContent = res.error;
+          var li = document.createElement('li');
+          li.className = 'text-rose-300';
+          li.textContent = res.error;
+          runsEl.appendChild(li);
+        } else {
+          badgeEl.textContent = 'Valid 5-Field';
+          badgeEl.className = 'rounded px-2 py-0.5 text-[11px] font-mono bg-[#34D399]/15 text-[#34D399]';
+          summaryEl.textContent = describe(res.parts) + ' (' + (useUtc ? 'UTC' : 'Local time') + ')';
+          if (res.runs.length === 0) {
+            var emptyLi = document.createElement('li');
+            emptyLi.className = 'text-[#94A3B8]';
+            emptyLi.textContent = 'No occurrences within the next 60 days.';
+            runsEl.appendChild(emptyLi);
+          } else {
+            res.runs.forEach(function (dt, idx) {
+              var li = document.createElement('li');
+              li.className = 'rounded-lg bg-[#1E293B]/60 border border-slate-400/10 px-3 py-2 flex justify-between';
+              var formatted = useUtc
+                ? dt.toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
+                : dt.toLocaleString();
+              li.innerHTML = '<span class="text-[#94A3B8]">Run #' + (idx + 1) + '</span><span class="text-[#22D3EE]">' + formatted + '</span>';
+              runsEl.appendChild(li);
+            });
+          }
+        }
+
+        var nodeJson = {
+          name: 'Schedule Trigger',
+          type: 'n8n-nodes-base.scheduleTrigger',
+          typeVersion: 1.2,
+          parameters: {
+            rule: {
+              interval: [{ field: 'cronExpression', expression: expr }],
+            },
+          },
+        };
+        jsonEl.textContent = JSON.stringify(nodeJson, null, 2);
+      }
+
+      function updateFromFields() {
+        fullEl.value = fields.map(function (f) { return f.value.trim() || '*'; }).join(' ');
+        updateFromFull();
+      }
+
+      fullEl.addEventListener('input', updateFromFull);
+      fields.forEach(function (f) { f.addEventListener('input', updateFromFields); });
+
+      document.querySelectorAll('.cron-preset').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          fullEl.value = btn.getAttribute('data-cron') || '0 9 * * 1-5';
+          updateFromFull();
+        });
+      });
+
+      tzUtcBtn.addEventListener('click', function () {
+        useUtc = true;
+        tzUtcBtn.className = 'kk-btn-primary text-xs py-1 px-3';
+        tzLocalBtn.className = 'kk-btn-secondary text-xs py-1 px-3';
+        updateFromFull();
+      });
+
+      tzLocalBtn.addEventListener('click', function () {
+        useUtc = false;
+        tzLocalBtn.className = 'kk-btn-primary text-xs py-1 px-3';
+        tzUtcBtn.className = 'kk-btn-secondary text-xs py-1 px-3';
+        updateFromFull();
+      });
+
+      copyExprBtn.addEventListener('click', function () {
+        navigator.clipboard.writeText(fullEl.value.trim()).then(function () {
+          copyExprBtn.textContent = 'Copied!';
+          setTimeout(function () { copyExprBtn.textContent = 'Copy Cron'; }, 1500);
+        });
+      });
+
+      copyJsonBtn.addEventListener('click', function () {
+        navigator.clipboard.writeText(jsonEl.textContent || '').then(function () {
+          copyJsonBtn.textContent = 'Copied!';
+          setTimeout(function () { copyJsonBtn.textContent = 'Copy JSON'; }, 1500);
+        });
+      });
+
+      updateFromFull();
+    })();
+  </script>
+</ToolLayout>

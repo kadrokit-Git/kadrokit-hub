@@ -1,0 +1,284 @@
+{
+  "name": "KadroKit Sales Ops 04 \u2014 Stale Deal Rescue Sequence",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sales Ops #04: Stale Deal Rescue Sequence\n\nRuns daily at 09:00 UTC. Queries open Notion/CRM deals untouched for >14 days, drafts a personalized bump email with AI, and posts to Slack for 1-click send.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "0a0bc124-1702-5d2c-87f2-45c981ee805f",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "7a46763d-c00b-59fb-b367-ad62b301038b",
+      "name": "Daily 09:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DEALS_DB_ID",
+          "mode": "id"
+        },
+        "limit": 50,
+        "options": {}
+      },
+      "id": "f34a610a-97e6-5eb9-817c-70575cf52300",
+      "name": "Query Open Deals (Notion)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        440
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "REPLACE_WITH_NOTION_CRED_ID",
+          "name": "Notion Integration"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cutoff = Date.now() - 14 * 86400 * 1000;\nconst stale = [];\nfor (const item of $input.all()) {\n  const lastEdited = new Date(item.json.last_edited_time || Date.now()).getTime();\n  const status = item.json.property_status || 'Open';\n  if (lastEdited < cutoff && !['Closed Won', 'Closed Lost'].includes(status)) {\n    stale.push({ json: { deal_name: item.json.name || 'Unnamed Deal', days_stale: Math.round((Date.now() - lastEdited) / 86400000), stage: status } });\n  }\n}\nreturn stale.length ? stale : [{ json: { none_stale: true } }];"
+      },
+      "id": "300100e7-f0a2-5f9e-824d-c7bd2ea8095e",
+      "name": "Filter Deals >14d Stale",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "a7394848-352f-592f-a4c7-2dca78cd766f",
+              "leftValue": "={{ !$json.none_stale }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1b19a639-259f-5a90-8107-c8506cd6181e",
+      "name": "Any Stale Deals?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        940,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: \"Write a short 3-sentence non-pushy follow-up email as JSON: {\\\"subject\\\": string, \\\"body\\\": string}.\" }, { role: 'user', content: `Deal: ${$json.deal_name}, Stage: ${$json.stage}, Days untouched: ${$json.days_stale}` }] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "c943223b-6dab-5f61-9228-0eb9259f671b",
+      "name": "Draft Rescue Bump",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        340
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CRED_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000SALES01",
+          "mode": "id"
+        },
+        "text": "=:alarm_clock: *Stale Deal Rescue Draft* \u2014 {{ $('Filter Deals >14d Stale').item.json.deal_name }} ({{ $('Filter Deals >14d Stale').item.json.days_stale }}d)\n```{{ $json.choices[0].message.content }}```",
+        "otherOptions": {}
+      },
+      "id": "f0adf7bb-9c28-500a-8b92-b1b6fb3fb147",
+      "name": "Post Drafts to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        340
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e082bf62-b7b8-55e9-94b3-63f0d8a0526c",
+              "name": "status",
+              "value": "no_stale_deals",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "50fef68c-402d-52a3-abaf-3bb5c800fa14",
+      "name": "Pipeline Clean",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1180,
+        560
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily 09:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Query Open Deals (Notion)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Open Deals (Notion)": {
+      "main": [
+        [
+          {
+            "node": "Filter Deals >14d Stale",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Deals >14d Stale": {
+      "main": [
+        [
+          {
+            "node": "Any Stale Deals?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Stale Deals?": {
+      "main": [
+        [
+          {
+            "node": "Draft Rescue Bump",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pipeline Clean",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Rescue Bump": {
+      "main": [
+        [
+          {
+            "node": "Post Drafts to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "63f964b6-322e-5917-895d-ab6cf48420cb",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "c3e445e4-4382-5df0-9e04-bf14207c82d5",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "da3ba01e-177e-5d19-bc0c-647e3624130b",
+      "name": "sales-ops"
+    }
+  ]
+}

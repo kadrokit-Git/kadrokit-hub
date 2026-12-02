@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { BRAND } from '../data/catalog';
+---
+<BaseLayout
+  title="About KadroKit — Operator Micro-Tools & Systems | KadroKit"
+  description="Learn about KadroKit: sharp, client-side web utilities, embeddable Notion widgets, and production automation packs for solo operators."
+  canonicalPath="/about"
+>
+  <div class="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+    <span class="text-xs font-mono uppercase tracking-wider text-[#22D3EE]">About KadroKit</span>
+    <h1 class="mt-2 text-3xl font-bold tracking-tight text-[#F8FAFC]">
+      Built for Operators Who Ship Instead of Tinkering
+    </h1>
+    <p class="mt-4 text-base text-[#94A3B8] leading-relaxed">
+      KadroKit builds sharp, zero-fluff browser utilities, Notion operating systems, formula-verified Excel workbooks, and production n8n workflow packs.
+    </p>
+
+    <div class="mt-8 grid gap-5 sm:grid-cols-2">
+      <div class="kk-card p-6">
+        <h2 class="text-base font-semibold text-[#F8FAFC] mb-2">100% Client-Side Utilities</h2>
+        <p class="text-sm text-[#94A3B8] leading-relaxed">
+          All 8 calculators, formatters, and inspectors run purely in your browser. Your webhook JSON payloads, CSV exports, and SaaS financial metrics never leave your device.
+        </p>
+      </div>
+      <div class="kk-card p-6">
+        <h2 class="text-base font-semibold text-[#F8FAFC] mb-2">No-Lock-In Systems</h2>
+        <p class="text-sm text-[#94A3B8] leading-relaxed">
+          Every KadroKit Pro Pack delivers standard Notion templates, open Excel (.xlsx) formulas, and clean n8n JSON blueprints you own forever—no monthly SaaS tax.
+        </p>
+      </div>
+    </div>
+
+    <div class="mt-8 kk-card p-6">
+      <h2 class="text-base font-semibold text-[#F8FAFC] mb-3">Official Channels &amp; Support</h2>
+      <ul class="space-y-2 text-sm text-[#94A3B8]">
+        <li>Web Hub: <a href={BRAND.siteUrl} class="text-[#22D3EE] hover:underline">{BRAND.siteUrl}</a></li>
+        <li>Gumroad Storefront: <a href={BRAND.gumroadBase} target="_blank" rel="noopener" class="text-[#22D3EE] hover:underline">{BRAND.gumroadBase}</a></li>
+        <li>GitHub: <a href={BRAND.githubUrl} target="_blank" rel="noopener" class="text-[#22D3EE] hover:underline">{BRAND.githubUrl}</a></li>
+        <li>Support Email: <a href={`mailto:${BRAND.email}`} class="text-[#34D399] hover:underline">{BRAND.email}</a></li>
+      </ul>
+    </div>
+  </div>
+</BaseLayout>

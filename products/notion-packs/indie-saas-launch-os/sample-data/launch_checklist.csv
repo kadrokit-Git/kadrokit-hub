@@ -1,0 +1,5 @@
+Task,Channel,Status,Due Date,Done,Asset URL,Notes
+Verify Privacy Policy & Terms routes,Legal,Done,2026-12-02,True,https://kadrokit.pages.dev/privacy,Static compliance pages live
+Submit XML Sitemap & IndexNow key,SEO,Done,2026-12-03,True,https://kadrokit.pages.dev/sitemap-index.xml,Verify 200 OK
+Record 60-second Product Hunt demo GIF,Product Hunt,In Progress,2026-12-07,False,https://kadrokit.pages.dev,Highlight time-to-value in first 10s
+Schedule 3-part Waitlist Launch Sequence,Email,Todo,2026-12-10,False,https://kadrokit.gumroad.com,Include early-bird discount code

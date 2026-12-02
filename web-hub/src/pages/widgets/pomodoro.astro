@@ -1,0 +1,181 @@
+---
+import WidgetLayout from '../../layouts/WidgetLayout.astro';
+import { WIDGETS } from '../../data/catalog';
+
+const widget = WIDGETS.find((w) => w.slug === 'pomodoro')!;
+---
+<WidgetLayout widget={widget}>
+  <div id="pomodoro-widget" class="space-y-4">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex gap-1.5">
+        <button type="button" id="pomo-mode-focus" class="rounded-md px-2.5 py-1 text-[11px] font-mono font-semibold widget-accent-bg cursor-pointer">
+          Focus
+        </button>
+        <button type="button" id="pomo-mode-break" class="rounded-md px-2.5 py-1 text-[11px] font-mono widget-elevated cursor-pointer">
+          Break
+        </button>
+      </div>
+      <div class="flex items-center gap-1.5 text-[11px] font-mono widget-muted">
+        <span>Sessions:</span>
+        <span id="pomo-sessions" class="font-bold widget-accent-text">0</span>
+      </div>
+    </div>
+
+    <div class="widget-elevated rounded-xl py-5 px-4 text-center">
+      <div id="pomo-display" class="font-mono text-5xl font-bold tracking-tight">25:00</div>
+      <div id="pomo-status" class="mt-1.5 text-[11px] font-mono widget-muted uppercase tracking-wider">
+        Ready for deep work
+      </div>
+      <div class="mt-4 h-1.5 w-full rounded-full overflow-hidden bg-slate-700/40">
+        <div id="pomo-bar" class="h-full transition-all duration-300" style="width: 100%; background-color: var(--kk-accent);"></div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button type="button" id="pomo-toggle" class="flex-1 rounded-lg py-2 text-xs font-semibold widget-accent-bg cursor-pointer">
+        Start
+      </button>
+      <button type="button" id="pomo-reset" class="rounded-lg px-3 py-2 text-xs font-mono widget-elevated cursor-pointer">
+        Reset
+      </button>
+      <button type="button" id="pomo-chime" class="rounded-lg px-2.5 py-2 text-xs font-mono widget-elevated cursor-pointer" title="Toggle chime">
+        🔔 On
+      </button>
+    </div>
+
+    <div class="flex items-center justify-between text-[11px] font-mono">
+      <span class="widget-muted">Presets:</span>
+      <div class="flex gap-1.5">
+        <button type="button" data-w="25" data-b="5" class="pomo-preset rounded px-2 py-0.5 widget-elevated cursor-pointer">25/5</button>
+        <button type="button" data-w="50" data-b="10" class="pomo-preset rounded px-2 py-0.5 widget-elevated cursor-pointer">50/10</button>
+        <button type="button" data-w="15" data-b="3" class="pomo-preset rounded px-2 py-0.5 widget-elevated cursor-pointer">15/3</button>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var workMins = Math.max(1, parseInt(params.get('work') || '25', 10) || 25);
+      var breakMins = Math.max(1, parseInt(params.get('break') || '5', 10) || 5);
+      var phase = 'focus';
+      var totalSeconds = workMins * 60;
+      var remaining = totalSeconds;
+      var timerId = null;
+      var chimeEnabled = true;
+
+      var todayKey = 'kk_pomo_' + new Date().toISOString().slice(0, 10);
+      var sessions = parseInt(localStorage.getItem(todayKey) || '0', 10) || 0;
+
+      var displayEl = document.getElementById('pomo-display');
+      var statusEl = document.getElementById('pomo-status');
+      var barEl = document.getElementById('pomo-bar');
+      var sessionsEl = document.getElementById('pomo-sessions');
+      var toggleBtn = document.getElementById('pomo-toggle');
+      var resetBtn = document.getElementById('pomo-reset');
+      var chimeBtn = document.getElementById('pomo-chime');
+      var focusBtn = document.getElementById('pomo-mode-focus');
+      var breakBtn = document.getElementById('pomo-mode-break');
+      var presets = document.querySelectorAll('.pomo-preset');
+
+      function playChime() {
+        if (!chimeEnabled) return;
+        try {
+          var ctx = new (window.AudioContext || window.webkitAudioContext)();
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 660;
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.45);
+        } catch (e) {}
+      }
+
+      function render() {
+        var mins = String(Math.floor(remaining / 60)).padStart(2, '0');
+        var secs = String(remaining % 60).padStart(2, '0');
+        displayEl.textContent = mins + ':' + secs;
+        sessionsEl.textContent = String(sessions);
+        var pct = totalSeconds > 0 ? (remaining / totalSeconds) * 100 : 0;
+        barEl.style.width = pct.toFixed(1) + '%';
+        toggleBtn.textContent = timerId ? 'Pause' : 'Start';
+      }
+
+      function switchPhase(nextPhase) {
+        stopTimer();
+        phase = nextPhase;
+        totalSeconds = (phase === 'focus' ? workMins : breakMins) * 60;
+        remaining = totalSeconds;
+        statusEl.textContent = phase === 'focus' ? 'Focus block (' + workMins + 'm)' : 'Break block (' + breakMins + 'm)';
+        if (phase === 'focus') {
+          focusBtn.className = 'rounded-md px-2.5 py-1 text-[11px] font-mono font-semibold widget-accent-bg cursor-pointer';
+          breakBtn.className = 'rounded-md px-2.5 py-1 text-[11px] font-mono widget-elevated cursor-pointer';
+        } else {
+          breakBtn.className = 'rounded-md px-2.5 py-1 text-[11px] font-mono font-semibold widget-accent-bg cursor-pointer';
+          focusBtn.className = 'rounded-md px-2.5 py-1 text-[11px] font-mono widget-elevated cursor-pointer';
+        }
+        render();
+      }
+
+      function stopTimer() {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+      }
+
+      toggleBtn.addEventListener('click', function () {
+        if (timerId) {
+          stopTimer();
+          statusEl.textContent = 'Paused';
+          render();
+          return;
+        }
+        statusEl.textContent = phase === 'focus' ? 'Focus session active' : 'Break in progress';
+        timerId = setInterval(function () {
+          if (remaining > 0) {
+            remaining--;
+            render();
+          } else {
+            playChime();
+            if (phase === 'focus') {
+              sessions++;
+              localStorage.setItem(todayKey, String(sessions));
+              switchPhase('break');
+            } else {
+              switchPhase('focus');
+            }
+          }
+        }, 1000);
+        render();
+      });
+
+      resetBtn.addEventListener('click', function () {
+        switchPhase(phase);
+        statusEl.textContent = 'Ready for deep work';
+      });
+
+      chimeBtn.addEventListener('click', function () {
+        chimeEnabled = !chimeEnabled;
+        chimeBtn.textContent = chimeEnabled ? '🔔 On' : '🔕 Off';
+      });
+
+      focusBtn.addEventListener('click', function () { switchPhase('focus'); });
+      breakBtn.addEventListener('click', function () { switchPhase('break'); });
+
+      presets.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          workMins = parseInt(btn.getAttribute('data-w') || '25', 10);
+          breakMins = parseInt(btn.getAttribute('data-b') || '5', 10);
+          switchPhase('focus');
+        });
+      });
+
+      render();
+    })();
+  </script>
+</WidgetLayout>

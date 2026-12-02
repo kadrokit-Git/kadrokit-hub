@@ -1,0 +1,241 @@
+{
+  "name": "KadroKit Sales Ops 07 \u2014 Trial Usage to Product-Qualified Lead (PQL)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sales Ops #07: Trial Usage -> PQL Router\n\nReceives product telemetry milestones. When a trial account invites >=3 teammates or hits >=10 core actions, flags as PQL and crafts tailored outreach.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "a6c94e56-6b62-5696-be74-5048d413ee1d",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kadrokit-pql-event",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "e0e8a7c0-01b4-55ca-8a4d-be8e4fd3cc23",
+      "name": "Product Event Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        180,
+        440
+      ],
+      "webhookId": "13cabe0d-9162-5e4a-aeb0-19cdfe520d7a"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nconst seats = Number(b.invited_seats || 1);\nconst actions = Number(b.core_actions_7d || 0);\nconst is_pql = seats >= 3 || actions >= 10;\nreturn [{ json: { account: b.account || 'Trial Co', owner_email: b.owner_email || 'founder@example.com', seats, actions, is_pql } }];"
+      },
+      "id": "80a489d4-b9ad-55ca-a28d-a46af59b2f5b",
+      "name": "Evaluate PQL Rules",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "7f3ccd7d-c50a-507b-8c80-c898f2e978fe",
+              "leftValue": "={{ $json.is_pql }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a00553fd-a361-5df6-8dcf-b778d1f31750",
+      "name": "Is PQL?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: \"Draft a concise 4-line helpful upgrade check-in message based on product usage. Return JSON: {\\\"message\\\": string}.\" }, { role: 'user', content: `Account: ${$json.account}, Seats: ${$json.seats}, Core Actions: ${$json.actions}` }] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "5d7d971d-642c-56ce-851c-5a93909a09cf",
+      "name": "Draft Concierge Upgrade Note",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        340
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CRED_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000PQL000",
+          "mode": "id"
+        },
+        "text": "=:rocket: *New PQL:* {{ $('Evaluate PQL Rules').first().json.account }} ({{ $('Evaluate PQL Rules').first().json.seats }} seats, {{ $('Evaluate PQL Rules').first().json.actions }} actions)\nSuggested note: {{ $json.choices[0].message.content }}",
+        "otherOptions": {}
+      },
+      "id": "0b6f9fc2-8270-50ee-b812-85f0ba766359",
+      "name": "Notify #pql-alerts",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        340
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6fedfd68-b49e-545b-b603-c0d37fca8b02",
+              "name": "status",
+              "value": "nurture_only",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "df73ca1d-a874-5b0d-b210-b1abaa61c4e4",
+      "name": "Below PQL Threshold",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        960,
+        560
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Product Event Webhook": {
+      "main": [
+        [
+          {
+            "node": "Evaluate PQL Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate PQL Rules": {
+      "main": [
+        [
+          {
+            "node": "Is PQL?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is PQL?": {
+      "main": [
+        [
+          {
+            "node": "Draft Concierge Upgrade Note",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Below PQL Threshold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Concierge Upgrade Note": {
+      "main": [
+        [
+          {
+            "node": "Notify #pql-alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "f206ae42-921c-5cde-b46d-077ab5ad25bd",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "20fb354e-cd58-5394-ac52-637c2521b8a5",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "da3ba01e-177e-5d19-bc0c-647e3624130b",
+      "name": "sales-ops"
+    }
+  ]
+}

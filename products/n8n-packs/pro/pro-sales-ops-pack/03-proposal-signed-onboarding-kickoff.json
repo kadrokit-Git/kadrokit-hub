@@ -1,0 +1,289 @@
+{
+  "name": "KadroKit Sales Ops 03 \u2014 Signed Proposal to Client Onboarding Kickoff",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sales Ops #03: Signed Proposal Kickoff\n\nTriggered when PandaDoc/DocuSign sends a `document_completed` webhook. Creates the Notion Client Portal entry, emails kickoff instructions, and alerts delivery.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "2997b577-1db9-529b-a5f5-49efe69779be",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kadrokit-proposal-signed",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "1ac96f07-d1c5-5f7f-9fec-7192b6aa26dc",
+      "name": "E-Sign Completion Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        180,
+        440
+      ],
+      "webhookId": "084865bf-642e-58de-8a05-402b5a55acd2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "dcefad73-2935-51e8-9222-d1983878f221",
+              "leftValue": "={{ ($json.body?.status || $json.status) === 'completed' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c734ddec-9cc5-5151-8096-20d9e537d2f0",
+      "name": "Is Document Completed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nreturn [{ json: { client_name: b.client_name || 'New Client', client_email: b.client_email || 'client@example.com', package_name: b.package_name || 'Retainer', contract_value: Number(b.contract_value || 0), start_date: b.start_date || new Date().toISOString().slice(0,10) } }];"
+      },
+      "id": "c5e125b3-2a4e-5e29-abcb-279d614e4ad8",
+      "name": "Normalize Client Deal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DATABASE_ID",
+          "mode": "id"
+        },
+        "title": "={{ $json.client_name }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Status|select",
+              "selectValue": "Onboarding"
+            },
+            {
+              "key": "Contract Value|number",
+              "numberValue": "={{ $json.contract_value }}"
+            }
+          ]
+        },
+        "blockUi": {
+          "blockValues": [
+            {
+              "type": "paragraph",
+              "textContent": "={{ `Package: ${$json.package_name} | Start: ${$json.start_date}` }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6b11e92a-63ae-5785-9bc1-a92666bd2675",
+      "name": "Create Client Portal Page",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        340
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "REPLACE_WITH_NOTION_CRED_ID",
+          "name": "Notion Integration"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "kadrokit.hq@gmail.com",
+        "toEmail": "={{ $('Normalize Client Deal').first().json.client_email }}",
+        "subject": "={{ `Welcome aboard, ${$('Normalize Client Deal').first().json.client_name}!` }}",
+        "emailFormat": "text",
+        "text": "={{ `Hi ${$('Normalize Client Deal').first().json.client_name},\\n\\nYour agreement for ${$('Normalize Client Deal').first().json.package_name} is confirmed. Your portal workspace is live and your kickoff checklist is ready.` }}",
+        "options": {}
+      },
+      "id": "debfa453-f7ca-51b7-a555-8eca13206cbd",
+      "name": "Send Kickoff Welcome Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1220,
+        260
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CRED_ID",
+          "name": "SMTP Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000DELIVERY",
+          "mode": "id"
+        },
+        "text": "=:tada: *Closed-Won Kickoff:* {{ $('Normalize Client Deal').first().json.client_name }} (${{ $('Normalize Client Deal').first().json.contract_value }}) \u2014 {{ $('Normalize Client Deal').first().json.package_name }}",
+        "otherOptions": {}
+      },
+      "id": "8cd94b20-6505-5fa0-b854-191e83b22c41",
+      "name": "Notify Delivery Team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1220,
+        440
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6bb51153-a8ce-5ca1-bd6f-01dafd22fa8f",
+              "name": "status",
+              "value": "ignored_non_completed",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "34e1a03e-2f6c-5330-b6ff-5e5efbd692ca",
+      "name": "Ignore Draft Event",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        700,
+        560
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "E-Sign Completion Webhook": {
+      "main": [
+        [
+          {
+            "node": "Is Document Completed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Document Completed?": {
+      "main": [
+        [
+          {
+            "node": "Normalize Client Deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ignore Draft Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Client Deal": {
+      "main": [
+        [
+          {
+            "node": "Create Client Portal Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Client Portal Page": {
+      "main": [
+        [
+          {
+            "node": "Send Kickoff Welcome Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Delivery Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "dbe24e88-a36c-5eee-9132-312f69ff383e",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "7dfdf10e-da9b-5edd-be3d-c8c7c189bcf4",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "da3ba01e-177e-5d19-bc0c-647e3624130b",
+      "name": "sales-ops"
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { TOOLS } from '../../data/catalog';
+
+const tool = TOOLS.find((t) => t.slug === 'markdown-to-notion')!;
+---
+<ToolLayout tool={tool}>
+  <div class="kk-card p-5 space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-400/15">
+      <div class="flex flex-wrap items-center gap-4 text-xs">
+        <label class="flex items-center gap-1.5 text-[#F8FAFC] cursor-pointer">
+          <input id="mn-meta" type="checkbox" checked class="accent-[#22D3EE]" />
+          Add SOP Metadata Header
+        </label>
+        <label class="flex items-center gap-1.5 text-[#F8FAFC] cursor-pointer">
+          <input id="mn-callouts" type="checkbox" checked class="accent-[#22D3EE]" />
+          Format Note/Warning Callouts
+        </label>
+        <label class="flex items-center gap-1.5 text-[#F8FAFC] cursor-pointer">
+          <input id="mn-todos" type="checkbox" checked class="accent-[#22D3EE]" />
+          Normalize Checklists (- [ ])
+        </label>
+      </div>
+      <button id="mn-sample-btn" type="button" class="kk-btn-secondary text-xs py-1.5 px-3">Load Sample SOP</button>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-2">
+      <div>
+        <label for="mn-input" class="block text-xs font-mono text-[#94A3B8] mb-1.5">Raw Markdown / Notes</label>
+        <textarea id="mn-input" rows="15" spellcheck="false" class="kk-input font-mono text-xs leading-relaxed min-h-[320px]"></textarea>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="mn-output" class="text-xs font-mono text-[#94A3B8]">Notion-Ready Markdown Output</label>
+          <div class="flex gap-2">
+            <button id="mn-copy-btn" type="button" class="kk-btn-primary text-xs py-1 px-2.5">Copy for Notion</button>
+            <button id="mn-dl-btn" type="button" class="kk-btn-secondary text-xs py-1 px-2.5">Download .md</button>
+          </div>
+        </div>
+        <textarea id="mn-output" rows="15" readonly spellcheck="false" class="kk-input font-mono text-xs leading-relaxed text-[#34D399] min-h-[320px]"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var inputEl = document.getElementById('mn-input');
+      var outputEl = document.getElementById('mn-output');
+      var metaEl = document.getElementById('mn-meta');
+      var calloutsEl = document.getElementById('mn-callouts');
+      var todosEl = document.getElementById('mn-todos');
+      var sampleBtn = document.getElementById('mn-sample-btn');
+      var copyBtn = document.getElementById('mn-copy-btn');
+      var dlBtn = document.getElementById('mn-dl-btn');
+
+      var sampleSop =
+        '# Client Onboarding SOP\n\n' +
+        'Note: Always verify signed MSA before provisioning Slack Connect.\n\n' +
+        '## Pre-Kickoff Checklist\n' +
+        '* [ ] Create client workspace folder\n' +
+        '* [x] Send invoice deposit link\n' +
+        '[] Share Notion portal invite\n\n' +
+        'Warning: Never store client API keys inside public Notion pages.\n\n' +
+        '## Webhook Verification\n' +
+        '```bash\n' +
+        'curl -I https://kadrokit.pages.dev\n' +
+        '```';
+
+      function convert() {
+        var text = inputEl.value.replace(/\r\n/g, '\n');
+        var lines = text.split('\n');
+        var out = [];
+
+        if (metaEl.checked && text.trim()) {
+          out.push('> 📋 **SOP Metadata** · Status: `Active` · Updated: `' + new Date().toISOString().slice(0, 10) + '`');
+          out.push('');
+        }
+
+        lines.forEach(function (line) {
+          var l = line.replace(/<\/?[^>]+(>|$)/g, '');
+
+          if (todosEl.checked) {
+            l = l.replace(/^\s*[\*\-\+]\s*\[([ xX])\]\s*/, function (_, chk) {
+              return '- [' + (chk.toLowerCase() === 'x' ? 'x' : ' ') + '] ';
+            });
+            l = l.replace(/^\s*\[\s*\]\s*/, '- [ ] ');
+          }
+
+          if (calloutsEl.checked) {
+            if (/^\s*Warning:\s*/i.test(l)) {
+              l = '> ⚠️ **Warning:** ' + l.replace(/^\s*Warning:\s*/i, '');
+            } else if (/^\s*Note:\s*/i.test(l)) {
+              l = '> 💡 **Note:** ' + l.replace(/^\s*Note:\s*/i, '');
+            } else if (/^\s*Tip:\s*/i.test(l)) {
+              l = '> ✅ **Tip:** ' + l.replace(/^\s*Tip:\s*/i, '');
+            }
+          }
+
+          out.push(l);
+        });
+
+        outputEl.value = out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+      }
+
+      [inputEl, metaEl, calloutsEl, todosEl].forEach(function (el) {
+        el.addEventListener('input', convert);
+        el.addEventListener('change', convert);
+      });
+
+      sampleBtn.addEventListener('click', function () {
+        inputEl.value = sampleSop;
+        convert();
+      });
+
+      copyBtn.addEventListener('click', function () {
+        navigator.clipboard.writeText(outputEl.value).then(function () {
+          copyBtn.textContent = 'Copied!';
+          setTimeout(function () { copyBtn.textContent = 'Copy for Notion'; }, 1400);
+        });
+      });
+
+      dlBtn.addEventListener('click', function () {
+        var blob = new Blob([outputEl.value], { type: 'text/markdown;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'notion-sop.md';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      inputEl.value = sampleSop;
+      convert();
+    })();
+  </script>
+</ToolLayout>

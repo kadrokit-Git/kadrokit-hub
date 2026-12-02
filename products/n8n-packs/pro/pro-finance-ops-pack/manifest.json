@@ -1,0 +1,24 @@
+{
+  "pack_id": "pro-finance-ops-pack",
+  "gumroad_slug": "n8n-finance-ops-pack",
+  "name": "n8n Finance & Bookkeeping Ops Pack (6 Workflows)",
+  "price_usd": 29,
+  "n8n_min_version": "1.30.0",
+  "workflow_count": 6,
+  "workflows": [
+    "01-stripe-invoice-paid-bookkeeping.json",
+    "02-expense-receipt-ocr-categorizer.json",
+    "03-failed-payment-dunning-escalation.json",
+    "04-monthly-contractor-payout-reconciler.json",
+    "05-saas-subscription-churn-audit.json",
+    "06-quarterly-estimated-tax-reserve.json"
+  ],
+  "required_credentials": [
+    "googleSheetsOAuth2Api",
+    "openAiApi",
+    "notionApi",
+    "slackApi",
+    "smtp"
+  ],
+  "support": "kadrokit.hq@gmail.com"
+}

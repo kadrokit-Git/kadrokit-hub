@@ -1,0 +1,90 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { TOOLS } from '../../data/catalog';
+---
+<BaseLayout
+  title="All 8 Free Operator Micro-Tools | KadroKit"
+  description="Browse all 8 free client-side KadroKit micro-tools for Notion formulas, n8n cron & webhooks, freelance rates, SaaS economics, and CSV/Markdown."
+  canonicalPath="/tools"
+>
+  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <div class="max-w-3xl mb-8">
+      <span class="text-xs font-mono uppercase tracking-wider text-[#22D3EE]">Web Utility Hub</span>
+      <h1 class="mt-2 text-3xl font-bold tracking-tight text-[#F8FAFC]">
+        8 Client-Side Micro-Tools for Builders &amp; Operators
+      </h1>
+      <p class="mt-2 text-sm sm:text-base text-[#94A3B8]">
+        Zero accounts, zero paywalls, zero server logging. Every calculation, parser, and generator runs directly in your browser.
+      </p>
+    </div>
+
+    <div class="mb-6 flex flex-wrap gap-2">
+      {['All', 'Notion', 'n8n', 'Finance', 'Data'].map((cat, idx) => (
+        <button
+          type="button"
+          data-cat={cat}
+          class={`tool-cat-btn rounded-full px-3.5 py-1.5 text-xs font-mono cursor-pointer border transition-colors ${
+            idx === 0
+              ? 'bg-[#22D3EE] text-[#020617] border-[#22D3EE] font-semibold'
+              : 'bg-[#0F172A] text-[#94A3B8] border-slate-400/20 hover:text-[#F8FAFC]'
+          }`}
+        >
+          {cat}
+        </button>
+      ))}
+    </div>
+
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {TOOLS.map((tool, index) => (
+        <a
+          href={`/tools/${tool.slug}`}
+          data-category={tool.category}
+          class="tool-dir-card kk-card p-6 hover:border-[#22D3EE]/60 transition-all flex flex-col justify-between group"
+        >
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="rounded-full bg-[#1E293B] px-2.5 py-0.5 text-[11px] font-mono text-[#22D3EE]">
+                {tool.category}
+              </span>
+              <span class="font-mono text-xs text-[#94A3B8]">0{index + 1}</span>
+            </div>
+            <h2 class="text-lg font-semibold text-[#F8FAFC] group-hover:text-[#22D3EE] transition-colors">
+              {tool.title}
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#94A3B8]">
+              {tool.description}
+            </p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-400/10 flex items-center justify-between text-xs font-mono text-[#34D399]">
+            <span>Launch Utility</span>
+            <span>→</span>
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var btns = document.querySelectorAll('.tool-cat-btn');
+      var cards = document.querySelectorAll('.tool-dir-card');
+      btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var selected = btn.getAttribute('data-cat') || 'All';
+          btns.forEach(function (b) {
+            if (b === btn) {
+              b.className = 'tool-cat-btn rounded-full px-3.5 py-1.5 text-xs font-mono cursor-pointer border transition-colors bg-[#22D3EE] text-[#020617] border-[#22D3EE] font-semibold';
+            } else {
+              b.className = 'tool-cat-btn rounded-full px-3.5 py-1.5 text-xs font-mono cursor-pointer border transition-colors bg-[#0F172A] text-[#94A3B8] border-slate-400/20 hover:text-[#F8FAFC]';
+            }
+          });
+          cards.forEach(function (c) {
+            var cat = c.getAttribute('data-category');
+            if (selected === 'All' || cat === selected) c.classList.remove('hidden');
+            else c.classList.add('hidden');
+          });
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,144 @@
+{
+  "name": "KadroKit Growth Ops 05 \u2014 UTM Attribution Cleaner & Channel Classifier",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Growth Ops #05: UTM Attribution Cleaner\n\nNormalizes messy UTM query parameters from landing-page signups, assigns a clean acquisition channel, and logs privacy-safe rows to Google Sheets.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "bed2ac69-7e8d-501e-b3f1-db1e6e716eeb",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kadrokit-utm-clean",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "438202a3-a7a1-5ba9-ac34-3b2aa8e21f9b",
+      "name": "Conversion Event Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        180,
+        440
+      ],
+      "webhookId": "07d66e08-7049-55a1-96f7-a63b1b780cb4"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nconst src = String(b.utm_source || 'direct').toLowerCase().trim();\nconst med = String(b.utm_medium || 'none').toLowerCase().trim();\nlet channel = 'Direct';\nif (['cpc', 'ppc', 'paid', 'paid_social'].includes(med)) channel = 'Paid Acquisition';\nelse if (['organic', 'seo'].includes(med) || src.includes('google')) channel = 'Organic Search';\nelse if (['newsletter', 'email'].includes(med)) channel = 'Email';\nelse if (src !== 'direct') channel = 'Referral / Social';\nreturn [{ json: { event_id: b.event_id || `evt_${Date.now()}`, channel, utm_source: src, utm_medium: med, utm_campaign: String(b.utm_campaign || 'none').toLowerCase().trim(), revenue_usd: Number(b.revenue_usd || 0), ts: new Date().toISOString() } }];"
+      },
+      "id": "bfddc5ec-d002-55f4-a892-87722e651431",
+      "name": "Normalize & Classify Channel",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Attribution",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $json.ts }}",
+            "Event ID": "={{ $json.event_id }}",
+            "Channel": "={{ $json.channel }}",
+            "Source": "={{ $json.utm_source }}",
+            "Medium": "={{ $json.utm_medium }}",
+            "Campaign": "={{ $json.utm_campaign }}",
+            "Revenue": "={{ $json.revenue_usd }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "351f26e8-e51e-54aa-a1a2-669b4b8d1ea5",
+      "name": "Append Clean Attribution",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        760,
+        440
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GSHEETS_CRED_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Conversion Event Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Classify Channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Classify Channel": {
+      "main": [
+        [
+          {
+            "node": "Append Clean Attribution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "a24549ba-be92-52d0-83ba-b33330195eb5",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "eaa88d89-1055-5eb8-ad76-89ec3f490b2f",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "459028b4-a5a2-504c-b683-6930e3356283",
+      "name": "growth-ops"
+    }
+  ]
+}

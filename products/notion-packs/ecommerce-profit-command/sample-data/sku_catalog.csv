@@ -1,0 +1,5 @@
+SKU & Name,Status,Retail Price,Landed COGS,Break-Even ROAS,Restock Date,In Stock,Supplier Link
+KK-001 Ergo Desk Mat XL,Hero SKU,48.0,17.34,1.57,2026-12-20,True,https://example.com/sku/kk-001
+KK-002 Modular Cable Tray,Hero SKU,64.0,23.95,1.6,2026-12-28,True,https://example.com/sku/kk-002
+KK-003 MagSafe Aluminum Stand,Active,39.0,13.75,1.54,2027-01-05,True,https://example.com/sku/kk-003
+KK-005 USB-C Studio Hub Pro,Testing,89.0,32.85,1.58,2027-01-15,False,https://example.com/sku/kk-005

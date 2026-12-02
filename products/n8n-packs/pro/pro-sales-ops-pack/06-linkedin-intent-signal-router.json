@@ -1,0 +1,254 @@
+{
+  "name": "KadroKit Sales Ops 06 \u2014 Social Intent Signal Router",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sales Ops #06: Social Intent Signal Router\n\nScores inbound social/community intent signals (likes, comments, profile views, repo stars), logs to Google Sheets, and pings SDRs on high-intent clusters.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "49d8b32c-8f5e-5ec0-972b-8214487c4f95",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kadrokit-intent-signal",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "800cf73d-4edf-5d7f-8bc6-2bcb01ae7b95",
+      "name": "Intent Signal Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        180,
+        440
+      ],
+      "webhookId": "22f67e9b-bfda-5b1c-8448-79119a263215"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nconst weights = { comment: 40, demo_click: 60, pricing_visit: 50, post_like: 15, repo_star: 25 };\nconst score = weights[b.signal_type] || 10;\nreturn [{ json: { person: b.person || 'Unknown', role: b.role || 'Operator', company: b.company || 'Unknown', signal_type: b.signal_type || 'post_like', score, high_intent: score >= 40, profile_url: b.profile_url || 'https://kadrokit.pages.dev' } }];"
+      },
+      "id": "3d4ecd87-22e6-52c9-a49b-3632c177ad9c",
+      "name": "Score Engagement Signal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "IntentSignals",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Person": "={{ $json.person }}",
+            "Company": "={{ $json.company }}",
+            "Role": "={{ $json.role }}",
+            "Signal": "={{ $json.signal_type }}",
+            "Score": "={{ $json.score }}",
+            "Profile URL": "={{ $json.profile_url }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "c197f753-9ca8-5502-837f-998996890da3",
+      "name": "Log Signal to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        440
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GSHEETS_CRED_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "d9edf957-f554-571d-ae78-438331a5ba28",
+              "leftValue": "={{ $('Score Engagement Signal').first().json.high_intent }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1ed32de4-e573-5709-94e4-32dfc8ee1201",
+      "name": "Score >= 40?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        980,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000SDR000",
+          "mode": "id"
+        },
+        "text": "=:zap: *High-Intent Signal ({{ $('Score Engagement Signal').first().json.score }} pts)*\n{{ $('Score Engagement Signal').first().json.person }} ({{ $('Score Engagement Signal').first().json.role }} @ {{ $('Score Engagement Signal').first().json.company }}) triggered `{{ $('Score Engagement Signal').first().json.signal_type }}`",
+        "otherOptions": {}
+      },
+      "id": "7f3a52e1-278e-54a8-a3e9-d0bff23e069b",
+      "name": "Alert SDR Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        340
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6b195ed6-a594-51d7-bd93-f68d692331a7",
+              "name": "status",
+              "value": "logged_low_intent",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "815bcd00-0f7a-5590-a1e4-85ca3df4d844",
+      "name": "Logged Low Signal",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1240,
+        560
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Intent Signal Webhook": {
+      "main": [
+        [
+          {
+            "node": "Score Engagement Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Engagement Signal": {
+      "main": [
+        [
+          {
+            "node": "Log Signal to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Signal to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Score >= 40?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score >= 40?": {
+      "main": [
+        [
+          {
+            "node": "Alert SDR Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Logged Low Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "99ac0d89-cb0b-58b0-9366-734b1341e3d8",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "b689d693-3e85-5ab6-b113-ad63025723e8",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "da3ba01e-177e-5d19-bc0c-647e3624130b",
+      "name": "sales-ops"
+    }
+  ]
+}

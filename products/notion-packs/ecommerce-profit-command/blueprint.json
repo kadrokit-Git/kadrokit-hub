@@ -1,0 +1,210 @@
+{
+  "schema_version": "kadrokit.notion.blueprint.v1",
+  "system_slug": "ecommerce-profit-command",
+  "name": "E-Commerce COGS & Profit Command Center",
+  "editions": {
+    "free_lite_url": "https://kadrokit.gumroad.com/l/ecommerce-cogs-lite",
+    "pro_url": "https://kadrokit.gumroad.com/l/ecommerce-profit-command",
+    "pro_price": "$24"
+  },
+  "companion_tools": {
+    "web_calculator": "https://kadrokit.pages.dev/tools/ecommerce-margin-calculator",
+    "excel_workbook": "products/spreadsheets/KadroKit-Ecommerce-COGS-Profit-Command.xlsx"
+  },
+  "embedded_widgets": [
+    {
+      "slug": "progress",
+      "title": "Monthly Net Margin Goal",
+      "url": "https://kadrokit.pages.dev/widgets/progress?theme=dark&accent=22D3EE&title=Monthly%20Net%20Margin%20Goal&embed=1"
+    },
+    {
+      "slug": "countdown",
+      "title": "BFCM / Peak Drop",
+      "url": "https://kadrokit.pages.dev/widgets/countdown?theme=dark&accent=22D3EE&title=BFCM%20/%20Peak%20Drop&embed=1"
+    },
+    {
+      "slug": "world-clock",
+      "title": "Supplier & 3PL Hubs",
+      "url": "https://kadrokit.pages.dev/widgets/world-clock?theme=dark&accent=22D3EE&title=Supplier%20%26%203PL%20Hubs&embed=1"
+    }
+  ],
+  "dashboard_callouts": [
+    {
+      "icon": "package",
+      "title": "Landed Cost Truth",
+      "body": "Always include inbound freight, duties, 3PL pick/pack, and payment fees before scaling Meta/Google Ads."
+    },
+    {
+      "icon": "trending-up",
+      "title": "Instant Break-Even ROAS",
+      "body": "Model SKU price changes fast with https://kadrokit.pages.dev/tools/ecommerce-margin-calculator."
+    }
+  ],
+  "databases": {
+    "sku_catalog": {
+      "title": "SKU Landed Cost & Margin Catalog",
+      "properties": {
+        "SKU & Name": {
+          "type": "title"
+        },
+        "Status": {
+          "type": "select",
+          "options": [
+            "Hero SKU",
+            "Active",
+            "Testing",
+            "Sunset"
+          ]
+        },
+        "Retail Price": {
+          "type": "number",
+          "format": "dollar"
+        },
+        "Landed COGS": {
+          "type": "number",
+          "format": "dollar"
+        },
+        "Break-Even ROAS": {
+          "type": "number",
+          "format": "number"
+        },
+        "Restock Date": {
+          "type": "date"
+        },
+        "In Stock": {
+          "type": "checkbox"
+        },
+        "Supplier Link": {
+          "type": "url"
+        }
+      },
+      "rows": [
+        {
+          "SKU & Name": "KK-001 Ergo Desk Mat XL",
+          "Status": "Hero SKU",
+          "Retail Price": 48.0,
+          "Landed COGS": 17.34,
+          "Break-Even ROAS": 1.57,
+          "Restock Date": "2026-12-20",
+          "In Stock": true,
+          "Supplier Link": "https://example.com/sku/kk-001"
+        },
+        {
+          "SKU & Name": "KK-002 Modular Cable Tray",
+          "Status": "Hero SKU",
+          "Retail Price": 64.0,
+          "Landed COGS": 23.95,
+          "Break-Even ROAS": 1.6,
+          "Restock Date": "2026-12-28",
+          "In Stock": true,
+          "Supplier Link": "https://example.com/sku/kk-002"
+        },
+        {
+          "SKU & Name": "KK-003 MagSafe Aluminum Stand",
+          "Status": "Active",
+          "Retail Price": 39.0,
+          "Landed COGS": 13.75,
+          "Break-Even ROAS": 1.54,
+          "Restock Date": "2027-01-05",
+          "In Stock": true,
+          "Supplier Link": "https://example.com/sku/kk-003"
+        },
+        {
+          "SKU & Name": "KK-005 USB-C Studio Hub Pro",
+          "Status": "Testing",
+          "Retail Price": 89.0,
+          "Landed COGS": 32.85,
+          "Break-Even ROAS": 1.58,
+          "Restock Date": "2027-01-15",
+          "In Stock": false,
+          "Supplier Link": "https://example.com/sku/kk-005"
+        }
+      ]
+    },
+    "ad_campaigns": {
+      "title": "Ad Channels & Weekly ROAS",
+      "properties": {
+        "Campaign": {
+          "type": "title"
+        },
+        "Channel": {
+          "type": "select",
+          "options": [
+            "Meta Ads",
+            "Google Shopping",
+            "TikTok",
+            "Email/SMS"
+          ]
+        },
+        "Status": {
+          "type": "status",
+          "options": [
+            "Scaling",
+            "Stable",
+            "Watch",
+            "Paused"
+          ]
+        },
+        "Weekly Spend": {
+          "type": "number",
+          "format": "dollar"
+        },
+        "Attributed Rev": {
+          "type": "number",
+          "format": "dollar"
+        },
+        "Week Of": {
+          "type": "date"
+        },
+        "Above Break-Even": {
+          "type": "checkbox"
+        },
+        "Notes": {
+          "type": "rich_text"
+        }
+      },
+      "rows": [
+        {
+          "Campaign": "Desk Setup Broad TOF",
+          "Channel": "Meta Ads",
+          "Status": "Scaling",
+          "Weekly Spend": 1850,
+          "Attributed Rev": 6105,
+          "Week Of": "2026-12-01",
+          "Above Break-Even": true,
+          "Notes": "3.30x ROAS \u2014 scale +15%"
+        },
+        {
+          "Campaign": "PMax Hero SKUs",
+          "Channel": "Google Shopping",
+          "Status": "Stable",
+          "Weekly Spend": 1250,
+          "Attributed Rev": 5375,
+          "Week Of": "2026-12-01",
+          "Above Break-Even": true,
+          "Notes": "4.30x ROAS \u2014 strong brand capture"
+        },
+        {
+          "Campaign": "Creator Spark UGC #4",
+          "Channel": "TikTok",
+          "Status": "Watch",
+          "Weekly Spend": 525,
+          "Attributed Rev": 1365,
+          "Week Of": "2026-12-01",
+          "Above Break-Even": true,
+          "Notes": "2.60x ROAS \u2014 rotate hook"
+        },
+        {
+          "Campaign": "Abandoned Cart 3-Step Flow",
+          "Channel": "Email/SMS",
+          "Status": "Scaling",
+          "Weekly Spend": 95,
+          "Attributed Rev": 2480,
+          "Week Of": "2026-12-01",
+          "Above Break-Even": true,
+          "Notes": "Highest net contribution channel"
+        }
+      ]
+    }
+  }
+}

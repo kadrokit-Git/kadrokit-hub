@@ -1,0 +1,208 @@
+{
+  "name": "KadroKit Finance Ops 05 \u2014 Subscription Churn & Winback Logger",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Finance Ops #05: Subscription Churn & Winback\n\nCaptures Stripe `customer.subscription.deleted`, computes lost MRR and tenure days, logs to Google Sheets `ChurnLog`, and sends a 1-question exit survey.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "9e07d2eb-0714-53a2-80b3-bb7bcaccd6a9",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kadrokit-churn-audit",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "e46594c2-1bca-52c1-8812-aba713d92e50",
+      "name": "Stripe Churn Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        180,
+        440
+      ],
+      "webhookId": "19acafdf-dd78-51ad-b07d-a123c55c60de"
+    },
+    {
+      "parameters": {
+        "jsCode": "const sub = $input.first().json.body?.data?.object || $input.first().json.data?.object || {};\nconst item = sub.items?.data?.[0]?.price || {};\nconst mrr = Number(item.unit_amount || 0) / 100;\nconst start = Number(sub.start_date || Math.floor(Date.now()/1000));\nconst tenureDays = Math.max(1, Math.round((Math.floor(Date.now()/1000) - start) / 86400));\nreturn [{ json: { customer_id: sub.customer || 'cus_sample', customer_email: sub.metadata?.email || 'customer@example.com', mrr_lost: mrr, tenure_days: tenureDays, reason: sub.cancellation_details?.reason || 'unspecified' } }];"
+      },
+      "id": "8210a092-950c-5cc0-ad2c-beb69fdc95b5",
+      "name": "Compute Lost MRR & Tenure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ChurnLog",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Customer ID": "={{ $json.customer_id }}",
+            "Email": "={{ $json.customer_email }}",
+            "MRR Lost": "={{ $json.mrr_lost }}",
+            "Tenure Days": "={{ $json.tenure_days }}",
+            "Reason": "={{ $json.reason }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "dd41b71b-c802-5f15-b9ff-51e2471ad9e3",
+      "name": "Append to ChurnLog Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        440
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GSHEETS_CRED_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "kadrokit.hq@gmail.com",
+        "toEmail": "={{ $('Compute Lost MRR & Tenure').first().json.customer_email }}",
+        "subject": "Quick feedback on your cancellation",
+        "emailFormat": "text",
+        "text": "={{ `Sorry to see you go! Reply with 1 sentence on what we could improve so we can build a better product.` }}",
+        "options": {}
+      },
+      "id": "619399d3-382d-5edf-b851-dcef0e798306",
+      "name": "Send 1-Question Exit Survey",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1000,
+        340
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CRED_ID",
+          "name": "SMTP Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000FINANCE01",
+          "mode": "id"
+        },
+        "text": "=:chart_with_downwards_trend: *Churn Alert:* `{{ $('Compute Lost MRR & Tenure').first().json.customer_id }}` (-${{ $('Compute Lost MRR & Tenure').first().json.mrr_lost }}/mo after {{ $('Compute Lost MRR & Tenure').first().json.tenure_days }}d). Reason: {{ $('Compute Lost MRR & Tenure').first().json.reason }}",
+        "otherOptions": {}
+      },
+      "id": "e8e82b9a-e4af-586c-9aa6-43e24b175332",
+      "name": "Alert #churn-radar",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1000,
+        520
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Stripe Churn Webhook": {
+      "main": [
+        [
+          {
+            "node": "Compute Lost MRR & Tenure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Lost MRR & Tenure": {
+      "main": [
+        [
+          {
+            "node": "Append to ChurnLog Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to ChurnLog Sheet": {
+      "main": [
+        [
+          {
+            "node": "Send 1-Question Exit Survey",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alert #churn-radar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "1b573736-1c39-52d7-90c1-b0a77e278380",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "87928a51-e124-5aa7-b912-b0ab6d01325f",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "3526df4a-9072-5092-b5ab-18060f75c751",
+      "name": "finance-ops"
+    }
+  ]
+}

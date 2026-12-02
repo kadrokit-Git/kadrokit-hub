@@ -1,0 +1,257 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { TOOLS } from '../../data/catalog';
+
+const tool = TOOLS.find((t) => t.slug === 'csv-json-cleaner')!;
+---
+<ToolLayout tool={tool}>
+  <div class="kk-card p-5 space-y-5">
+    <!-- Controls Toolbar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-400/15">
+      <div class="flex flex-wrap items-center gap-3 text-xs">
+        <label class="flex items-center gap-1.5 text-[#F8FAFC] cursor-pointer">
+          <input id="cj-trim" type="checkbox" checked class="accent-[#22D3EE]" />
+          Trim whitespace
+        </label>
+        <label class="flex items-center gap-1.5 text-[#F8FAFC] cursor-pointer">
+          <input id="cj-drop-empty" type="checkbox" checked class="accent-[#22D3EE]" />
+          Drop empty rows
+        </label>
+        <label class="flex items-center gap-1.5 text-[#F8FAFC] cursor-pointer">
+          <input id="cj-dedupe" type="checkbox" checked class="accent-[#22D3EE]" />
+          Deduplicate rows
+        </label>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="cj-case" aria-label="Header casing" class="kk-input w-auto text-xs font-mono">
+          <option value="snake">Headers: snake_case</option>
+          <option value="camel">Headers: camelCase</option>
+          <option value="title">Headers: Title Case</option>
+          <option value="keep">Headers: Keep Original</option>
+        </select>
+        <select id="cj-out-fmt" aria-label="Output format" class="kk-input w-auto text-xs font-mono">
+          <option value="json">Output: Clean JSON</option>
+          <option value="csv">Output: Clean CSV</option>
+        </select>
+        <button id="cj-sample-btn" type="button" class="kk-btn-secondary text-xs py-1.5 px-3">Load Sample</button>
+      </div>
+    </div>
+
+    <!-- Dual Pane -->
+    <div class="grid gap-5 lg:grid-cols-2">
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="cj-input" class="text-xs font-mono text-[#94A3B8]">Input (CSV or JSON Array)</label>
+          <span id="cj-in-stats" class="text-[11px] font-mono text-[#94A3B8]">0 rows</span>
+        </div>
+        <textarea id="cj-input" rows="14" spellcheck="false" class="kk-input font-mono text-xs leading-relaxed min-h-[290px]"></textarea>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="cj-output" class="text-xs font-mono text-[#94A3B8]">Cleaned Output</label>
+          <div class="flex items-center gap-2">
+            <span id="cj-out-stats" class="text-[11px] font-mono text-[#34D399]">0 rows</span>
+            <button id="cj-copy-btn" type="button" class="kk-btn-primary text-xs py-1 px-2.5">Copy</button>
+            <button id="cj-dl-btn" type="button" class="kk-btn-secondary text-xs py-1 px-2.5">Download</button>
+          </div>
+        </div>
+        <textarea id="cj-output" rows="14" readonly spellcheck="false" class="kk-input font-mono text-xs leading-relaxed text-[#22D3EE] min-h-[290px]"></textarea>
+      </div>
+    </div>
+
+    <div id="cj-err" class="hidden rounded-lg bg-rose-500/15 border border-rose-500/30 p-3 text-xs font-mono text-rose-300"></div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var inputEl = document.getElementById('cj-input');
+      var outputEl = document.getElementById('cj-output');
+      var trimEl = document.getElementById('cj-trim');
+      var dropEl = document.getElementById('cj-drop-empty');
+      var dedupeEl = document.getElementById('cj-dedupe');
+      var caseEl = document.getElementById('cj-case');
+      var fmtEl = document.getElementById('cj-out-fmt');
+      var sampleBtn = document.getElementById('cj-sample-btn');
+      var copyBtn = document.getElementById('cj-copy-btn');
+      var dlBtn = document.getElementById('cj-dl-btn');
+      var inStats = document.getElementById('cj-in-stats');
+      var outStats = document.getElementById('cj-out-stats');
+      var errEl = document.getElementById('cj-err');
+
+      var sampleCsv =
+        '  First Name , Email Address , Monthly MRR ($), Plan Tier \n' +
+        ' Alice Chen , alice@acme.io , 49 , Pro \n' +
+        ' , , , \n' +
+        ' Bob Vance , bob@vance.co , 149 , Agency \n' +
+        ' Alice Chen , alice@acme.io , 49 , Pro \n' +
+        ' "Rivera, Marco" , marco@northstar.dev , 29 , Starter ';
+
+      function parseCsv(text) {
+        var rows = [];
+        var cur = '';
+        var row = [];
+        var inQuotes = false;
+        for (var i = 0; i < text.length; i++) {
+          var ch = text[i];
+          var next = text[i + 1];
+          if (ch === '"') {
+            if (inQuotes && next === '"') {
+              cur += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === ',' && !inQuotes) {
+            row.push(cur);
+            cur = '';
+          } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+            if (ch === '\r' && next === '\n') i++;
+            row.push(cur);
+            rows.push(row);
+            row = [];
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        if (cur.length > 0 || row.length > 0) {
+          row.push(cur);
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      function normalizeHeader(h, mode) {
+        var clean = h.trim().replace(/[^a-zA-Z0-9]+/g, ' ').trim();
+        if (!clean || mode === 'keep') return h.trim();
+        var words = clean.split(/\s+/);
+        if (mode === 'snake') return words.map(function (w) { return w.toLowerCase(); }).join('_');
+        if (mode === 'camel') {
+          return words
+            .map(function (w, idx) {
+              var lw = w.toLowerCase();
+              return idx === 0 ? lw : lw.charAt(0).toUpperCase() + lw.slice(1);
+            })
+            .join('');
+        }
+        return words.map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); }).join(' ');
+      }
+
+      function toCsvCell(val) {
+        var s = val == null ? '' : String(val);
+        if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+        return s;
+      }
+
+      function processData() {
+        var raw = inputEl.value.trim();
+        if (!raw) {
+          outputEl.value = '';
+          inStats.textContent = '0 rows';
+          outStats.textContent = '0 rows';
+          errEl.classList.add('hidden');
+          return;
+        }
+
+        try {
+          var records = [];
+          var headers = [];
+          if (raw.charAt(0) === '[') {
+            var arr = JSON.parse(raw);
+            if (!Array.isArray(arr)) throw new Error('JSON input must be an array of objects.');
+            var keySet = {};
+            arr.forEach(function (item) {
+              if (item && typeof item === 'object') {
+                Object.keys(item).forEach(function (k) { keySet[k] = true; });
+              }
+            });
+            headers = Object.keys(keySet);
+            records = arr.map(function (item) {
+              return headers.map(function (h) { return item && item[h] != null ? String(item[h]) : ''; });
+            });
+          } else {
+            var matrix = parseCsv(raw);
+            if (matrix.length === 0) throw new Error('Empty CSV');
+            headers = matrix[0];
+            records = matrix.slice(1);
+          }
+
+          inStats.textContent = records.length + ' rows · ' + headers.length + ' cols';
+          var doTrim = trimEl.checked;
+          var doDropEmpty = dropEl.checked;
+          var doDedupe = dedupeEl.checked;
+          var caseMode = caseEl.value;
+
+          var cleanHeaders = headers.map(function (h) { return normalizeHeader(h, caseMode); });
+          var seen = {};
+          var cleanRows = [];
+
+          records.forEach(function (r) {
+            var mapped = cleanHeaders.map(function (_, idx) {
+              var val = r[idx] != null ? String(r[idx]) : '';
+              return doTrim ? val.trim() : val;
+            });
+            var allEmpty = mapped.every(function (v) { return v === ''; });
+            if (doDropEmpty && allEmpty) return;
+            var sig = JSON.stringify(mapped);
+            if (doDedupe && seen[sig]) return;
+            seen[sig] = true;
+            cleanRows.push(mapped);
+          });
+
+          outStats.textContent = cleanRows.length + ' clean rows';
+          errEl.classList.add('hidden');
+
+          if (fmtEl.value === 'csv') {
+            var lines = [cleanHeaders.map(toCsvCell).join(',')];
+            cleanRows.forEach(function (r) { lines.push(r.map(toCsvCell).join(',')); });
+            outputEl.value = lines.join('\n');
+          } else {
+            var jsonObjs = cleanRows.map(function (r) {
+              var obj = {};
+              cleanHeaders.forEach(function (h, idx) { obj[h] = r[idx]; });
+              return obj;
+            });
+            outputEl.value = JSON.stringify(jsonObjs, null, 2);
+          }
+        } catch (err) {
+          errEl.textContent = 'Parse Error: ' + (err && err.message ? err.message : 'Invalid input');
+          errEl.classList.remove('hidden');
+        }
+      }
+
+      [inputEl, trimEl, dropEl, dedupeEl, caseEl, fmtEl].forEach(function (el) {
+        el.addEventListener('input', processData);
+        el.addEventListener('change', processData);
+      });
+
+      sampleBtn.addEventListener('click', function () {
+        inputEl.value = sampleCsv;
+        processData();
+      });
+
+      copyBtn.addEventListener('click', function () {
+        navigator.clipboard.writeText(outputEl.value).then(function () {
+          copyBtn.textContent = 'Copied!';
+          setTimeout(function () { copyBtn.textContent = 'Copy'; }, 1400);
+        });
+      });
+
+      dlBtn.addEventListener('click', function () {
+        var ext = fmtEl.value === 'csv' ? 'csv' : 'json';
+        var blob = new Blob([outputEl.value], { type: 'text/plain;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'kadrokit-cleaned.' + ext;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      inputEl.value = sampleCsv;
+      processData();
+    })();
+  </script>
+</ToolLayout>

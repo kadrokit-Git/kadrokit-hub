@@ -1,0 +1,151 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { BRAND, PRO_PACKS, FREE_LEAD_MAGNETS, FREE_N8N_WORKFLOWS } from '../data/catalog';
+---
+<BaseLayout
+  title="KadroKit Pro Packs & Free Notion/n8n Templates | KadroKit"
+  description="Browse all 7 KadroKit Pro Packs ($15–$39), 4 free Notion Lite lead magnets, and 5 free n8n starter workflows with instant Gumroad checkout."
+  canonicalPath="/packs"
+  includeGumroad={true}
+>
+  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <div class="max-w-3xl mb-10">
+      <span class="text-xs font-mono uppercase tracking-wider text-[#34D399]">KadroKit Digital Storefront</span>
+      <h1 class="mt-2 text-3xl font-bold tracking-tight text-[#F8FAFC]">
+        7 Production Pro Packs &amp; 4 Free Lead Magnets
+      </h1>
+      <p class="mt-2 text-sm sm:text-base text-[#94A3B8]">
+        One-time purchase. Zero recurring subscriptions. Every Pro Pack includes structured templates, real sample datasets, and setup documentation.
+      </p>
+    </div>
+
+    <!-- Bundle Anchors Banner -->
+    <section class="mb-10 grid gap-4 md:grid-cols-2">
+      <div class="kk-card p-5 border-[#22D3EE]/35 bg-gradient-to-br from-[#0F172A] to-[#020617]">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-mono text-[#22D3EE]">Notion + Excel Systems</span>
+          <span class="rounded-full bg-[#22D3EE]/15 px-2.5 py-0.5 text-xs font-mono text-[#22D3EE]">Save 25%</span>
+        </div>
+        <h2 class="text-lg font-semibold text-[#F8FAFC]">4 Notion Operating Systems + 3 Excel Workbooks</h2>
+        <p class="mt-1 text-xs text-[#94A3B8]">
+          Replaces 18–30 hours of custom database &amp; formula engineering. Individual packs range from $15 to $29 (or $69 Notion Operator Bundle anchor).
+        </p>
+      </div>
+      <div class="kk-card p-5 border-[#34D399]/35 bg-gradient-to-br from-[#0F172A] to-[#020617]">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-mono text-[#34D399]">n8n Automation Suite</span>
+          <span class="rounded-full bg-[#34D399]/15 px-2.5 py-0.5 text-xs font-mono text-[#34D399]">20 Workflows</span>
+        </div>
+        <h2 class="text-lg font-semibold text-[#F8FAFC]">3 Production n8n Ops Packs (Sales, Finance, Growth)</h2>
+        <p class="mt-1 text-xs text-[#94A3B8]">
+          Clean import-ready n8n JSONs with sticky-note setup docs and zero hardcoded secrets. Runs on self-hosted n8n or <a href={BRAND.n8nAffiliateUrl} target="_blank" rel="noopener sponsored" class="text-[#34D399] underline">n8n Cloud</a>.
+        </p>
+      </div>
+    </section>
+
+    <!-- 7 Paid Pro Packs -->
+    <section class="mb-14">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-2xl font-bold text-[#F8FAFC]">Paid Pro Packs (7)</h2>
+        <a href={BRAND.gumroadBase} target="_blank" rel="noopener" class="text-xs font-mono text-[#22D3EE] hover:underline">
+          kadrokit.gumroad.com ↗
+        </a>
+      </div>
+
+      <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {PRO_PACKS.map((pack) => (
+          <div class="kk-card p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="rounded-full bg-[#1E293B] px-2.5 py-0.5 text-[11px] font-mono text-[#22D3EE]">
+                  {pack.category}
+                </span>
+                <span class="font-mono text-lg font-bold text-[#34D399]">{pack.price}</span>
+              </div>
+              <h3 class="text-base font-semibold text-[#F8FAFC]">{pack.name}</h3>
+              <p class="mt-2 text-xs text-[#94A3B8] leading-relaxed">{pack.tagline}</p>
+              <ul class="mt-4 space-y-1.5 text-xs text-[#94A3B8]">
+                {pack.highlights.map((item) => (
+                  <li class="flex items-start gap-2">
+                    <span class="text-[#34D399]">✓</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-400/10">
+              <a
+                href={pack.gumroadUrl}
+                class="gumroad-button kk-btn-primary w-full"
+              >
+                Buy on Gumroad ({pack.price})
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- 4 Free Lead Magnets -->
+    <section class="mb-14">
+      <div class="mb-5">
+        <h2 class="text-2xl font-bold text-[#F8FAFC]">Free Notion Lite Lead Magnets (4)</h2>
+        <p class="mt-1 text-sm text-[#94A3B8]">
+          Start free with our streamlined Notion Lite editions on Gumroad (<code class="text-[#34D399]">$0+</code>).
+        </p>
+      </div>
+
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {FREE_LEAD_MAGNETS.map((free) => (
+          <div class="kk-card p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="rounded-full bg-[#1E293B] px-2.5 py-0.5 text-[11px] font-mono text-[#94A3B8]">
+                  {free.category}
+                </span>
+                <span class="font-mono text-sm font-bold text-[#34D399]">{free.price}</span>
+              </div>
+              <h3 class="text-sm font-semibold text-[#F8FAFC]">{free.name}</h3>
+              <p class="mt-2 text-xs text-[#94A3B8] leading-relaxed">{free.tagline}</p>
+            </div>
+            <div class="mt-5">
+              <a
+                href={free.gumroadUrl}
+                class="gumroad-button kk-btn-secondary w-full text-xs"
+              >
+                Download Free ($0+)
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- 5 Free n8n Starter Workflows -->
+    <section class="kk-card p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg font-semibold text-[#F8FAFC]">5 Free n8n Starter Workflows (Open Source)</h2>
+          <p class="text-xs text-[#94A3B8] mt-1">
+            Available via the KadroKit GitHub repository &amp; n8n Creator Gallery.
+          </p>
+        </div>
+        <a href={BRAND.githubUrl} target="_blank" rel="noopener" class="kk-btn-secondary text-xs shrink-0">
+          View on GitHub ↗
+        </a>
+      </div>
+      <div class="grid gap-2.5 sm:grid-cols-2">
+        {FREE_N8N_WORKFLOWS.map((wf) => (
+          <div class="rounded-lg bg-[#1E293B]/60 border border-slate-400/15 px-4 py-3 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-[#F8FAFC]">{wf.title}</div>
+              <div class="text-[11px] font-mono text-[#22D3EE] mt-0.5">{wf.file}</div>
+            </div>
+            <span class="rounded bg-[#34D399]/15 px-2 py-0.5 text-[10px] font-mono text-[#34D399]">FREE</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

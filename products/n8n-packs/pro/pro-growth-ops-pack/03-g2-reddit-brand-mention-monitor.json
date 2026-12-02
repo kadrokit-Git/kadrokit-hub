@@ -1,0 +1,272 @@
+{
+  "name": "KadroKit Growth Ops 03 \u2014 Community & Brand Mention Sentiment Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Growth Ops #03: Community Mention Monitor\n\nPolls Reddit JSON search hourly for brand or category keywords, classifies sentiment + buying intent via OpenAI, and escalates urgent threads to Slack.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "896d4d55-c22b-59d9-9856-07063b638003",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "e4b88ae6-dee5-5555-9cb0-6d5766a86ae3",
+      "name": "Hourly Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.reddit.com/search.json?q=n8n+templates&sort=new&limit=5",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "0bbfb754-59ec-53da-a8c0-dfa53c256cae",
+      "name": "Fetch Reddit Search JSON",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const children = $input.first().json.data?.children || [];\nreturn children.slice(0, 5).map(c => ({ json: { title: c.data.title, url: `https://reddit.com${c.data.permalink}`, selftext: String(c.data.selftext || '').slice(0, 600) } }));"
+      },
+      "id": "80471f65-b223-5129-86f0-63e186f9e3e6",
+      "name": "Extract Posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: \"Return JSON: {\\\"intent\\\": \\\"buying\\\"|\\\"complaint\\\"|\\\"discussion\\\", \\\"urgent\\\": boolean, \\\"reply_idea\\\": string}.\" }, { role: 'user', content: `Title: ${$json.title}\\nBody: ${$json.selftext}` }] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "762c473f-92d9-59f8-aecc-b7fe17c41ff8",
+      "name": "Classify Intent & Sentiment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        440
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CRED_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "649f7041-6e22-572e-8494-c1fe1a7e4801",
+              "leftValue": "={{ JSON.parse($json.choices[0].message.content).urgent }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "35d269a6-af19-5418-833b-64ef79294da2",
+      "name": "Urgent or Buying Intent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1220,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000GROWTH1",
+          "mode": "id"
+        },
+        "text": "=:mega: *Community Signal:* {{ $('Extract Posts').item.json.title }}\n{{ $('Extract Posts').item.json.url }}\nIdea: {{ JSON.parse($json.choices[0].message.content).reply_idea }}",
+        "otherOptions": {}
+      },
+      "id": "cf338ebf-2222-5f68-a98b-356b9515149a",
+      "name": "Notify #community-mentions",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1480,
+        340
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "135b0caa-62d1-5308-b1dd-28a2abed275b",
+              "name": "status",
+              "value": "archived",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cb35f966-50ce-5e7a-805b-f2be40d4e29b",
+      "name": "Archive Low-Urgency Mention",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1480,
+        560
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Hourly Check": {
+      "main": [
+        [
+          {
+            "node": "Fetch Reddit Search JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Reddit Search JSON": {
+      "main": [
+        [
+          {
+            "node": "Extract Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Posts": {
+      "main": [
+        [
+          {
+            "node": "Classify Intent & Sentiment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Intent & Sentiment": {
+      "main": [
+        [
+          {
+            "node": "Urgent or Buying Intent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Urgent or Buying Intent?": {
+      "main": [
+        [
+          {
+            "node": "Notify #community-mentions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive Low-Urgency Mention",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "856aa80a-f3ce-5496-ae75-d70f5c34d804",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "9b65f750-5737-5acf-bedb-c5b7baca0d8e",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "459028b4-a5a2-504c-b683-6930e3356283",
+      "name": "growth-ops"
+    }
+  ]
+}

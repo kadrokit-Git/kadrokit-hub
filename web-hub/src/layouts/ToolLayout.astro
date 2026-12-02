@@ -1,0 +1,206 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { BRAND, TOOLS, type ToolItem } from '../data/catalog';
+
+interface Props {
+  tool: ToolItem;
+}
+
+const { tool } = Astro.props;
+const toolUrl = `${BRAND.siteUrl}/tools/${tool.slug}`;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': ['WebApplication', 'SoftwareApplication'],
+    name: tool.title,
+    url: toolUrl,
+    description: tool.metaDescription,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Web',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: BRAND.name,
+      url: BRAND.siteUrl,
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: tool.faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.a,
+      },
+    })),
+  },
+];
+
+const relatedTools = TOOLS.filter((t) => t.slug !== tool.slug).slice(0, 3);
+---
+<BaseLayout
+  title={tool.metaTitle}
+  description={tool.metaDescription}
+  canonicalPath={`/tools/${tool.slug}`}
+  jsonLd={jsonLd}
+  includeGumroad={true}
+>
+  <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+    <!-- Breadcrumb -->
+    <nav aria-label="Breadcrumb" class="mb-5 flex items-center gap-2 text-xs text-[#94A3B8]">
+      <a href="/" class="hover:text-[#22D3EE]">Home</a>
+      <span>/</span>
+      <a href="/tools" class="hover:text-[#22D3EE]">Tools</a>
+      <span>/</span>
+      <span class="text-[#F8FAFC]">{tool.shortTitle}</span>
+    </nav>
+
+    <!-- Header -->
+    <div class="mb-8 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+      <div class="max-w-3xl">
+        <div class="mb-2.5 flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center rounded-full border border-[#22D3EE]/30 bg-[#22D3EE]/10 px-2.5 py-0.5 text-xs font-mono font-medium text-[#22D3EE]">
+            {tool.category} Utility
+          </span>
+          <span class="inline-flex items-center rounded-full border border-[#34D399]/30 bg-[#34D399]/10 px-2.5 py-0.5 text-xs font-mono text-[#34D399]">
+            100% Client-Side
+          </span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#F8FAFC]">
+          {tool.title}
+        </h1>
+        <p class="mt-2 text-sm sm:text-base text-[#94A3B8]">
+          {tool.description}
+        </p>
+      </div>
+    </div>
+
+    <!-- Interactive Tool Workspace -->
+    <section class="mb-10">
+      <slot />
+    </section>
+
+    <!-- Contextual Pro Pack + Affiliate CTA -->
+    <section class="mb-12 grid gap-4 md:grid-cols-2">
+      <div class="kk-card p-6 border-[#22D3EE]/30 bg-gradient-to-br from-[#0F172A] to-[#020617]">
+        <p class="text-xs font-mono uppercase tracking-wider text-[#22D3EE] mb-1.5">
+          Upgrade Your Stack
+        </p>
+        <h2 class="text-lg font-semibold text-[#F8FAFC]">
+          Want plug-and-play Notion systems & Excel models?
+        </h2>
+        <p class="mt-1.5 text-sm text-[#94A3B8]">
+          Pair this free utility with the production-ready KadroKit pack built for operators.
+        </p>
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <a
+            href={tool.ctaHref}
+            class="gumroad-button kk-btn-primary"
+          >
+            {tool.ctaLabel}
+          </a>
+          <a href="/packs" class="kk-btn-secondary text-xs">
+            View All Packs
+          </a>
+        </div>
+      </div>
+
+      {tool.showN8nAffiliate ? (
+        <div class="kk-card p-6 border-[#34D399]/30 bg-gradient-to-br from-[#0F172A] to-[#020617]">
+          <p class="text-xs font-mono uppercase tracking-wider text-[#34D399] mb-1.5">
+            Run Workflows 24/7
+          </p>
+          <h2 class="text-lg font-semibold text-[#F8FAFC]">
+            Deploy on n8n Cloud in 60 seconds
+          </h2>
+          <p class="mt-1.5 text-sm text-[#94A3B8]">
+            Skip server maintenance and webhook SSL setup. Start with managed n8n Cloud and import KadroKit JSON packs directly.
+          </p>
+          <div class="mt-4">
+            <a
+              href={BRAND.n8nAffiliateUrl}
+              target="_blank"
+              rel="noopener sponsored"
+              class="inline-flex items-center gap-2 rounded-lg bg-[#34D399] px-4 py-2 text-sm font-semibold text-[#020617] hover:brightness-110 transition-all"
+            >
+              Try n8n Cloud →
+            </a>
+          </div>
+        </div>
+      ) : (
+        <div class="kk-card p-6">
+          <p class="text-xs font-mono uppercase tracking-wider text-[#34D399] mb-1.5">
+            Free Notion Widgets
+          </p>
+          <h2 class="text-lg font-semibold text-[#F8FAFC]">
+            Customize live embeds for your workspace
+          </h2>
+          <p class="mt-1.5 text-sm text-[#94A3B8]">
+            Add our dark-tech Pomodoro timer, progress bar, world clock, or launch countdown directly to Notion.
+          </p>
+          <div class="mt-4">
+            <a href="/widgets" class="kk-btn-secondary">
+              Open Widget Builder →
+            </a>
+          </div>
+        </div>
+      )}
+    </section>
+
+    <!-- How it works + FAQ -->
+    <div class="grid gap-8 lg:grid-cols-2 mb-12">
+      <section class="kk-card p-6">
+        <h2 class="text-lg font-semibold text-[#F8FAFC] mb-4">How It Works</h2>
+        <ol class="space-y-3">
+          {tool.howItWorks.map((step, idx) => (
+            <li class="flex gap-3 text-sm text-[#94A3B8]">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1E293B] border border-[#22D3EE]/30 font-mono text-xs text-[#22D3EE]">
+                {idx + 1}
+              </span>
+              <span class="leading-relaxed">{step}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="kk-card p-6">
+        <h2 class="text-lg font-semibold text-[#F8FAFC] mb-4">Frequently Asked Questions</h2>
+        <div class="space-y-4">
+          {tool.faqs.map((faq) => (
+            <div class="border-b border-slate-400/10 pb-3 last:border-b-0 last:pb-0">
+              <h3 class="text-sm font-medium text-[#F8FAFC]">{faq.q}</h3>
+              <p class="mt-1 text-xs sm:text-sm leading-relaxed text-[#94A3B8]">{faq.a}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+
+    <!-- Related Tools -->
+    <section>
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-semibold text-[#F8FAFC]">More KadroKit Micro-Tools</h2>
+        <a href="/tools" class="text-xs font-mono text-[#22D3EE] hover:underline">All 8 tools →</a>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-3">
+        {relatedTools.map((rel) => (
+          <a
+            href={`/tools/${rel.slug}`}
+            class="kk-card p-4 hover:border-[#22D3EE]/50 transition-colors block"
+          >
+            <span class="text-[11px] font-mono text-[#22D3EE]">{rel.category}</span>
+            <h3 class="mt-1 text-sm font-semibold text-[#F8FAFC]">{rel.shortTitle}</h3>
+            <p class="mt-1 text-xs text-[#94A3B8] line-clamp-2">{rel.description}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

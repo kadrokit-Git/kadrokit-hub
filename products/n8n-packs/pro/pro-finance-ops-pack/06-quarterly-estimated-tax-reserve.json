@@ -1,0 +1,204 @@
+{
+  "name": "KadroKit Finance Ops 06 \u2014 Quarterly Estimated Tax Reserve Calculator",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Finance Ops #06: Quarterly Estimated Tax Reserve\n\nRuns quarterly (Jan/Apr/Jul/Oct). Reads Ledger rows from Google Sheets, computes net profit and 28% tax reserve target, and emails/Slacks transfer instructions.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "3a81f895-1b93-5433-8c20-7391f319f890",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months",
+              "monthsInterval": 3,
+              "triggerAtDayOfMonth": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "e6c6370a-c5ba-5460-bae5-86c96d928105",
+      "name": "Quarterly 1st Day 09:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Ledger",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "e8b6f57c-a312-5682-854d-1e235c84cb82",
+      "name": "Read Ledger Rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        440
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GSHEETS_CRED_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let netTotal = 0;\nfor (const r of $input.all()) { netTotal += Number(r.json.Net || r.json.net || 0); }\nconst taxRate = 0.28;\nconst reserve = Number((Math.max(0, netTotal) * taxRate).toFixed(2));\nreturn [{ json: { net_profit: Number(netTotal.toFixed(2)), tax_rate_pct: 28, recommended_reserve: reserve } }];"
+      },
+      "id": "36792c18-5aed-5716-9ce2-faa3eba86e33",
+      "name": "Calculate 28% Tax Reserve",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000FINANCE01",
+          "mode": "id"
+        },
+        "text": "=:bank: *Quarterly Tax Reserve Check*\n\u2022 Ledger Net Profit: ${{ $json.net_profit }}\n\u2022 Recommended 28% Tax Vault Transfer: *${{ $json.recommended_reserve }}*",
+        "otherOptions": {}
+      },
+      "id": "430daae9-0591-5afb-bd0d-85e05e7e2487",
+      "name": "Post Tax Reserve Reminder",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1000,
+        340
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "kadrokit.hq@gmail.com",
+        "toEmail": "kadrokit.hq@gmail.com",
+        "subject": "Quarterly Tax Vault Transfer Summary",
+        "emailFormat": "text",
+        "text": "={{ `Net Profit: $${$json.net_profit}\\nTransfer $${$json.recommended_reserve} (28%) into your Tax Reserve account.` }}",
+        "options": {}
+      },
+      "id": "70e00b51-e596-5c4b-9428-cad0abe3422d",
+      "name": "Email Founder Tax Summary",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1000,
+        520
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CRED_ID",
+          "name": "SMTP Account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Quarterly 1st Day 09:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Read Ledger Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Ledger Rows": {
+      "main": [
+        [
+          {
+            "node": "Calculate 28% Tax Reserve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate 28% Tax Reserve": {
+      "main": [
+        [
+          {
+            "node": "Post Tax Reserve Reminder",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email Founder Tax Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "48ecd981-fa9d-5391-a8d0-22650a0b7960",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "0f660617-06c2-5902-9d51-26156066e73d",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "3526df4a-9072-5092-b5ab-18060f75c751",
+      "name": "finance-ops"
+    }
+  ]
+}

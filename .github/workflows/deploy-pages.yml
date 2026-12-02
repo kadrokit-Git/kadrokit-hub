@@ -1,0 +1,72 @@
+name: Deploy KadroKit Hub to Cloudflare Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "web-hub/**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: "web-hub/package-lock.json"
+
+      - name: Install dependencies and build Astro hub
+        working-directory: web-hub
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy web-hub/dist to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy web-hub/dist --project-name=kadrokit
+
+      - name: Ping IndexNow with updated KadroKit URLs
+        run: |
+          curl -sS -X POST "https://api.indexnow.org/indexnow" \
+            -H "Content-Type: application/json; charset=utf-8" \
+            -d '{
+              "host": "kadrokit.pages.dev",
+              "key": "7f4a9c2e1b8d40f3a6e5c912d8b4703e",
+              "keyLocation": "https://kadrokit.pages.dev/kadrokit-indexnow-key.txt",
+              "urlList": [
+                "https://kadrokit.pages.dev/",
+                "https://kadrokit.pages.dev/tools",
+                "https://kadrokit.pages.dev/widgets",
+                "https://kadrokit.pages.dev/packs",
+                "https://kadrokit.pages.dev/about",
+                "https://kadrokit.pages.dev/privacy",
+                "https://kadrokit.pages.dev/terms",
+                "https://kadrokit.pages.dev/widgets/progress",
+                "https://kadrokit.pages.dev/widgets/pomodoro",
+                "https://kadrokit.pages.dev/widgets/world-clock",
+                "https://kadrokit.pages.dev/widgets/countdown",
+                "https://kadrokit.pages.dev/tools/notion-formula-builder",
+                "https://kadrokit.pages.dev/tools/n8n-cron-builder",
+                "https://kadrokit.pages.dev/tools/n8n-webhook-inspector",
+                "https://kadrokit.pages.dev/tools/freelance-rate-calculator",
+                "https://kadrokit.pages.dev/tools/saas-unit-economics",
+                "https://kadrokit.pages.dev/tools/ecommerce-margin-calculator",
+                "https://kadrokit.pages.dev/tools/csv-json-cleaner",
+                "https://kadrokit.pages.dev/tools/markdown-to-notion"
+              ]
+            }' || true

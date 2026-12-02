@@ -1,0 +1,23 @@
+{
+  "pack_id": "pro-growth-ops-pack",
+  "gumroad_slug": "n8n-growth-ops-pack",
+  "name": "n8n Growth & Competitive Intel Ops Pack (6 Workflows)",
+  "price_usd": 39,
+  "n8n_min_version": "1.30.0",
+  "workflow_count": 6,
+  "workflows": [
+    "01-competitor-changelog-ai-brief.json",
+    "02-serp-keyword-rank-tracker.json",
+    "03-g2-reddit-brand-mention-monitor.json",
+    "04-content-repurpose-blog-to-social.json",
+    "05-utm-campaign-attribution-cleaner.json",
+    "06-weekly-growth-experiment-scorecard.json"
+  ],
+  "required_credentials": [
+    "openAiApi",
+    "notionApi",
+    "googleSheetsOAuth2Api",
+    "slackApi"
+  ],
+  "support": "kadrokit.hq@gmail.com"
+}

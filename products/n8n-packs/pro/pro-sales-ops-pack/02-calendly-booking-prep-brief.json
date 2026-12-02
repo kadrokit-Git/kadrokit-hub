@@ -1,0 +1,245 @@
+{
+  "name": "KadroKit Sales Ops 02 \u2014 Calendly Booking Pre-Call Brief",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sales Ops #02: Calendly Booking Pre-Call Brief\n\n1. Point Calendly `invitee.created` webhook here.\n2. Generates an AI discovery call brief and posts it to Slack + Notion 5 minutes after booking.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "117b139d-74cd-500f-a14b-9f46c8bca33b",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kadrokit-calendly-prep",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "599dd992-de89-5cd9-add9-21b91c5f8fdf",
+      "name": "Calendly Invitee Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        180,
+        440
+      ],
+      "webhookId": "46540ffd-7446-5a03-81c0-0f9204e5e2ab"
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $input.first().json.body?.payload || $input.first().json.payload || $input.first().json;\nconst qna = (p.questions_and_answers || []).map(q => `${q.question}: ${q.answer}`).join('\\n');\nreturn [{ json: { invitee_name: p.name || 'Prospect', invitee_email: p.email || 'prospect@example.com', event_time: p.scheduled_event?.start_time || '', qna } }];"
+      },
+      "id": "19d98b33-bfd2-51ee-9149-c11f7c4e7053",
+      "name": "Parse Booking Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: \"Create a concise pre-call sales brief as JSON: {\\\"pain_hypotheses\\\": string[], \\\"discovery_questions\\\": string[], \\\"deal_risk\\\": string}.\" }, { role: 'user', content: `Prospect: ${$json.invitee_name} (${$json.invitee_email})\\nTime: ${$json.event_time}\\nIntake Answers:\\n${$json.qna}` }] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "45f9f78c-3602-5230-9779-50e36d1ffd62",
+      "name": "Generate Discovery Brief",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        440
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CRED_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Parse Booking Context').first().json;\nconst ai = JSON.parse($input.first().json.choices?.[0]?.message?.content || '{}');\nreturn [{ json: { ...ctx, pain_hypotheses: (ai.pain_hypotheses || []).join('; '), discovery_questions: (ai.discovery_questions || []).map((q,i)=>`${i+1}. ${q}`).join('\\n'), deal_risk: ai.deal_risk || 'None flagged' } }];"
+      },
+      "id": "d700cb11-3793-5244-b52a-f49277fc5b6e",
+      "name": "Format Brief Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        940,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DATABASE_ID",
+          "mode": "id"
+        },
+        "title": "={{ `Call Prep: ${$json.invitee_name}` }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Status|select",
+              "selectValue": "Scheduled"
+            }
+          ]
+        },
+        "blockUi": {
+          "blockValues": [
+            {
+              "type": "paragraph",
+              "textContent": "={{ `When: ${$json.event_time}\\nPains: ${$json.pain_hypotheses}\\nQuestions:\\n${$json.discovery_questions}` }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "56e69326-6713-50b0-b3e5-1c6aca1c8142",
+      "name": "Save Call Prep in Notion",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1180,
+        440
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "REPLACE_WITH_NOTION_CRED_ID",
+          "name": "Notion Integration"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000SALES01",
+          "mode": "id"
+        },
+        "text": "=:calendar: *Upcoming Call Prep \u2014 {{ $('Format Brief Output').first().json.invitee_name }}*\nTime: {{ $('Format Brief Output').first().json.event_time }}\n\u2022 *Hypotheses:* {{ $('Format Brief Output').first().json.pain_hypotheses }}\n\u2022 *Questions:*\n{{ $('Format Brief Output').first().json.discovery_questions }}",
+        "otherOptions": {}
+      },
+      "id": "d46267e9-e676-5b09-ba1a-1e03838c9be3",
+      "name": "Post Prep to Sales Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1420,
+        440
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Calendly Invitee Webhook": {
+      "main": [
+        [
+          {
+            "node": "Parse Booking Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Booking Context": {
+      "main": [
+        [
+          {
+            "node": "Generate Discovery Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Discovery Brief": {
+      "main": [
+        [
+          {
+            "node": "Format Brief Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Brief Output": {
+      "main": [
+        [
+          {
+            "node": "Save Call Prep in Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Call Prep in Notion": {
+      "main": [
+        [
+          {
+            "node": "Post Prep to Sales Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "b9907bb0-8f9f-5de6-82c4-bfc38dfa54d6",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "87c2a70a-de58-5713-98a7-07f4d4a2ee8e",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "da3ba01e-177e-5d19-bc0c-647e3624130b",
+      "name": "sales-ops"
+    }
+  ]
+}

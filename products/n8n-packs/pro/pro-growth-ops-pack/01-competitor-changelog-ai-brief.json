@@ -1,0 +1,279 @@
+{
+  "name": "KadroKit Growth Ops 01 \u2014 Competitor Changelog Watcher & AI Brief",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Growth Ops #01: Competitor Changelog Watcher\n\nDaily fetch of competitor changelog/blog URLs. Detects new release hash via workflow static data, summarizes strategic impact with OpenAI, and posts to `#competitive-intel`.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "61e91323-999e-5cc3-bbcc-20bea0d3c016",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "44d9b720-083d-5996-bc65-aa7e1a05433c",
+      "name": "Daily 07:30 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://example.com/changelog",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "id": "846bb63f-8a0c-5a21-b544-b90d992d7c32",
+      "name": "Fetch Competitor Changelog",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst sd = $getWorkflowStaticData('global');\nconst html = String($input.first().json.data || '').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').slice(0, 4000);\nconst hash = crypto.createHash('sha256').update(html).digest('hex').slice(0, 16);\nconst changed = Boolean(sd.last_hash && sd.last_hash !== hash);\nsd.last_hash = hash;\nreturn [{ json: { changed, snippet: html.slice(0, 2000), hash } }];"
+      },
+      "id": "054796d0-49df-549a-9a37-8f2c549453a2",
+      "name": "Detect Changelog Diff",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "3028f6a4-30dd-5c4a-9a29-87751acb4600",
+              "leftValue": "={{ $json.changed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b93eb8-dfcc-5302-a5fa-53b6ca5774f4",
+      "name": "Changelog Updated?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        940,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: \"Summarize what shipped and how product/marketing should respond in 3 bullets. Return JSON: {\\\"summary\\\": string}.\" }, { role: 'user', content: $json.snippet }] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "8184edd1-8629-5674-8ee5-c57f4b02f3f4",
+      "name": "Summarize Competitive Impact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        340
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CRED_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000INTEL01",
+          "mode": "id"
+        },
+        "text": "=:eyes: *Competitor Changelog Update* (`{{ $('Detect Changelog Diff').first().json.hash }}`)\n{{ JSON.parse($json.choices[0].message.content).summary }}",
+        "otherOptions": {}
+      },
+      "id": "49976793-6ed1-5760-955f-436cf0a42246",
+      "name": "Post to #competitive-intel",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        340
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "654998e2-370e-5b64-b0a6-09e5d5e37212",
+              "name": "status",
+              "value": "no_change",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2862a00c-7552-5967-b435-a2212ef568d5",
+      "name": "No New Releases",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1180,
+        560
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily 07:30 UTC": {
+      "main": [
+        [
+          {
+            "node": "Fetch Competitor Changelog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Competitor Changelog": {
+      "main": [
+        [
+          {
+            "node": "Detect Changelog Diff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect Changelog Diff": {
+      "main": [
+        [
+          {
+            "node": "Changelog Updated?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Changelog Updated?": {
+      "main": [
+        [
+          {
+            "node": "Summarize Competitive Impact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No New Releases",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Competitive Impact": {
+      "main": [
+        [
+          {
+            "node": "Post to #competitive-intel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "1f5455df-aac0-534e-940a-bb6df23588cb",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "0b40f97c-015f-5fb8-b5ef-51a3e55b1b5e",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "459028b4-a5a2-504c-b683-6930e3356283",
+      "name": "growth-ops"
+    }
+  ]
+}

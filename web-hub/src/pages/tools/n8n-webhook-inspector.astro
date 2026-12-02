@@ -1,0 +1,210 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { TOOLS } from '../../data/catalog';
+
+const tool = TOOLS.find((t) => t.slug === 'n8n-webhook-inspector')!;
+---
+<ToolLayout tool={tool}>
+  <div class="grid gap-6 lg:grid-cols-12">
+    <!-- Left JSON Input -->
+    <div class="lg:col-span-5 kk-card p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-mono text-[#94A3B8]">Sample Webhooks:</span>
+        <div class="flex gap-1.5">
+          <button type="button" data-sample="stripe" class="wh-sample kk-btn-secondary text-[11px] py-1 px-2.5">Stripe</button>
+          <button type="button" data-sample="github" class="wh-sample kk-btn-secondary text-[11px] py-1 px-2.5">GitHub</button>
+          <button type="button" data-sample="lead" class="wh-sample kk-btn-secondary text-[11px] py-1 px-2.5">Lead Form</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="wh-json-input" class="text-xs font-mono text-[#94A3B8]">Webhook JSON Payload</label>
+          <button id="wh-format-btn" type="button" class="text-[11px] font-mono text-[#22D3EE] hover:underline cursor-pointer">
+            Prettify JSON
+          </button>
+        </div>
+        <textarea
+          id="wh-json-input"
+          rows="14"
+          spellcheck="false"
+          class="kk-input font-mono text-xs leading-relaxed text-[#F8FAFC] min-h-[300px]"
+        ></textarea>
+      </div>
+
+      <div id="wh-error" class="hidden rounded-lg bg-rose-500/15 border border-rose-500/30 p-3 text-xs font-mono text-rose-300"></div>
+    </div>
+
+    <!-- Right Extracted Paths -->
+    <div class="lg:col-span-7 kk-card p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-[#F8FAFC]">Extracted n8n Expressions</h2>
+          <p class="text-xs text-[#94A3B8]">Click any expression to copy directly into an n8n node.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="wh-prefix" aria-label="Expression prefix" class="kk-input text-xs font-mono w-auto">
+            <option value="$json.body">$json.body (Webhook node)</option>
+            <option value="$json">$json (Direct item)</option>
+          </select>
+          <button id="wh-copy-all" type="button" class="kk-btn-primary text-xs shrink-0">
+            Copy All
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[360px] overflow-y-auto rounded-lg border border-slate-400/15">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-[#1E293B] text-[#94A3B8] font-mono sticky top-0">
+            <tr>
+              <th class="px-3 py-2">n8n Expression</th>
+              <th class="px-3 py-2">Type</th>
+              <th class="px-3 py-2">Sample Value</th>
+              <th class="px-3 py-2 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="wh-paths-body" class="divide-y divide-slate-400/10 font-mono"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var inputEl = document.getElementById('wh-json-input');
+      var errorEl = document.getElementById('wh-error');
+      var prefixEl = document.getElementById('wh-prefix');
+      var tbodyEl = document.getElementById('wh-paths-body');
+      var formatBtn = document.getElementById('wh-format-btn');
+      var copyAllBtn = document.getElementById('wh-copy-all');
+
+      var samples = {
+        stripe: {
+          id: 'evt_1Q9xK2LkdIwHu7ix',
+          type: 'invoice.paid',
+          data: {
+            object: {
+              customer_email: 'ops@acme.dev',
+              amount_paid: 2900,
+              currency: 'usd',
+              lines: [{ price_id: 'price_pro_29', quantity: 1 }],
+            },
+          },
+        },
+        github: {
+          action: 'opened',
+          issue: {
+            number: 142,
+            title: 'Add webhook retry handler',
+            user: { login: 'kadrokit-dev' },
+            labels: [{ name: 'bug' }, { name: 'p1' }],
+          },
+          repository: { full_name: 'kadrokit-Git/kadrokit-hub' },
+        },
+        lead: {
+          submitted_at: '2026-12-02T10:15:00Z',
+          lead: {
+            name: 'Alex Rivera',
+            email: 'alex@northstar.io',
+            company_size: 45,
+            budget_usd: 5000,
+          },
+          utm: { source: 'n8n-gallery', campaign: 'wave1' },
+        },
+      };
+
+      var currentPaths = [];
+
+      function flatten(obj, prefix, out) {
+        if (obj === null || typeof obj !== 'object') {
+          out.push({ path: prefix, type: obj === null ? 'null' : typeof obj, value: String(obj) });
+          return;
+        }
+        if (Array.isArray(obj)) {
+          if (obj.length === 0) {
+            out.push({ path: prefix, type: 'array(0)', value: '[]' });
+          } else {
+            obj.slice(0, 5).forEach(function (item, idx) {
+              flatten(item, prefix + '[' + idx + ']', out);
+            });
+          }
+          return;
+        }
+        var keys = Object.keys(obj);
+        if (keys.length === 0) {
+          out.push({ path: prefix, type: 'object', value: '{}' });
+          return;
+        }
+        keys.forEach(function (k) {
+          var safe = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(k) ? '.' + k : '["' + k + '"]';
+          flatten(obj[k], prefix + safe, out);
+        });
+      }
+
+      function render() {
+        tbodyEl.innerHTML = '';
+        currentPaths = [];
+        try {
+          var parsed = JSON.parse(inputEl.value);
+          errorEl.classList.add('hidden');
+          var rootPrefix = prefixEl.value || '$json.body';
+          flatten(parsed, rootPrefix, currentPaths);
+
+          currentPaths.forEach(function (item) {
+            var expr = '{{ ' + item.path + ' }}';
+            var tr = document.createElement('tr');
+            tr.className = 'hover:bg-[#1E293B]/40';
+            var previewVal = item.value.length > 36 ? item.value.slice(0, 33) + '...' : item.value;
+            tr.innerHTML =
+              '<td class="px-3 py-2 text-[#22D3EE] break-all">' + expr + '</td>' +
+              '<td class="px-3 py-2 text-[#34D399]">' + item.type + '</td>' +
+              '<td class="px-3 py-2 text-[#94A3B8] break-all"></td>' +
+              '<td class="px-3 py-2 text-right"><button type="button" class="wh-copy-one rounded bg-[#1E293B] px-2 py-1 text-[11px] text-[#F8FAFC] hover:text-[#22D3EE] cursor-pointer">Copy</button></td>';
+            tr.children[2].textContent = previewVal;
+            var btn = tr.querySelector('.wh-copy-one');
+            btn.addEventListener('click', function () {
+              navigator.clipboard.writeText(expr).then(function () {
+                btn.textContent = 'Copied!';
+                setTimeout(function () { btn.textContent = 'Copy'; }, 1200);
+              });
+            });
+            tbodyEl.appendChild(tr);
+          });
+        } catch (err) {
+          errorEl.textContent = 'JSON Parse Error: ' + (err && err.message ? err.message : 'Invalid JSON');
+          errorEl.classList.remove('hidden');
+        }
+      }
+
+      inputEl.addEventListener('input', render);
+      prefixEl.addEventListener('change', render);
+
+      formatBtn.addEventListener('click', function () {
+        try {
+          var parsed = JSON.parse(inputEl.value);
+          inputEl.value = JSON.stringify(parsed, null, 2);
+          render();
+        } catch (e) {}
+      });
+
+      copyAllBtn.addEventListener('click', function () {
+        var text = currentPaths.map(function (p) { return '{{ ' + p.path + ' }}'; }).join('\n');
+        navigator.clipboard.writeText(text).then(function () {
+          copyAllBtn.textContent = 'Copied All!';
+          setTimeout(function () { copyAllBtn.textContent = 'Copy All'; }, 1400);
+        });
+      });
+
+      document.querySelectorAll('.wh-sample').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-sample') || 'stripe';
+          inputEl.value = JSON.stringify(samples[key], null, 2);
+          render();
+        });
+      });
+
+      inputEl.value = JSON.stringify(samples.stripe, null, 2);
+      render();
+    })();
+  </script>
+</ToolLayout>

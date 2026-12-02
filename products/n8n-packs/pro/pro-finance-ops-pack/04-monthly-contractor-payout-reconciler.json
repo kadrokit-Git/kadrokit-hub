@@ -1,0 +1,172 @@
+{
+  "name": "KadroKit Finance Ops 04 \u2014 Monthly Contractor Payout Reconciler",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Finance Ops #04: Contractor Payout Reconciler\n\nRuns on the 1st of every month. Pulls approved contractor records from Notion, totals payouts by contractor, flags missing W-9/tax forms, and posts summary to Slack.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "8febc1e8-2b88-5edb-b250-26d27b66c183",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months",
+              "monthsInterval": 1,
+              "triggerAtDayOfMonth": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "404d39ba-2e04-599f-a0ed-f01dfe150c48",
+      "name": "Monthly 1st at 08:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_CONTRACTORS_DB_ID",
+          "mode": "id"
+        },
+        "limit": 100,
+        "options": {}
+      },
+      "id": "8284c268-f23d-5fe3-9d82-bfbbb4ca2cb5",
+      "name": "Fetch Approved Timesheets",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        440
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "REPLACE_WITH_NOTION_CRED_ID",
+          "name": "Notion Integration"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all();\nlet totalPayout = 0;\nconst missingW9 = [];\nfor (const r of rows) {\n  const amt = Number(r.json.property_amount || r.json.amount || 0);\n  const w9 = Boolean(r.json.property_w9_on_file ?? true);\n  totalPayout += amt;\n  if (!w9) missingW9.push(r.json.name || 'Contractor');\n}\nreturn [{ json: { contractor_count: rows.length, total_payout_usd: Number(totalPayout.toFixed(2)), missing_w9: missingW9.join(', ') || 'None' } }];"
+      },
+      "id": "f4f707de-f65e-5c3c-bced-6976cb937850",
+      "name": "Aggregate Payouts & W-9 Check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000FINANCE01",
+          "mode": "id"
+        },
+        "text": "=:money_with_wings: *Monthly Contractor Payout Batch*\n\u2022 Contractors: {{ $json.contractor_count }}\n\u2022 Total Batch: *${{ $json.total_payout_usd }}*\n\u2022 Missing W-9/Tax Form: {{ $json.missing_w9 }}",
+        "otherOptions": {}
+      },
+      "id": "1bab0e17-f541-50c8-9e42-3125696fd2dd",
+      "name": "Post Payout Batch Summary",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1000,
+        440
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Monthly 1st at 08:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Fetch Approved Timesheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Approved Timesheets": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Payouts & W-9 Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Payouts & W-9 Check": {
+      "main": [
+        [
+          {
+            "node": "Post Payout Batch Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "5f4325f1-8d7c-5a11-a16a-a361da71a813",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "bbc46ad8-c98e-51e0-a1d2-44d405f57594",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "3526df4a-9072-5092-b5ab-18060f75c751",
+      "name": "finance-ops"
+    }
+  ]
+}

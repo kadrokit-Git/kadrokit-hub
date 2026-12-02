@@ -1,0 +1,239 @@
+{
+  "name": "KadroKit Sales Ops 05 \u2014 Call Transcript to Action Items & Follow-Up",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sales Ops #05: Call Transcript Follow-Up Engine\n\nAccepts transcript text from Gong/Fathom/Fireflies webhook, extracts MEDDIC signals + action items, logs to Notion, and sends follow-up draft.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "49e1c334-45d0-503c-b6b8-e76e234d1585",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kadrokit-call-transcript",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "d930ebc1-ca9d-593f-80b5-7190341e402d",
+      "name": "Transcript Ready Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        180,
+        440
+      ],
+      "webhookId": "bae2cd1c-ba4c-5bb5-9486-311035f93193"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nreturn [{ json: { call_title: b.title || 'Discovery Call', prospect_email: b.prospect_email || 'prospect@example.com', transcript: String(b.transcript || '').slice(0, 12000) } }];"
+      },
+      "id": "92fa30e4-422d-5e9c-b33d-20ad3e8e4279",
+      "name": "Chunk Transcript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: \"Return JSON: {\\\"summary\\\": string, \\\"objections\\\": string[], \\\"action_items\\\": string[], \\\"followup_email\\\": string}.\" }, { role: 'user', content: `Call: ${$json.call_title}\\nTranscript:\\n${$json.transcript}` }] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "0a0c2a00-3298-59b2-8058-7fc27f855e48",
+      "name": "Extract Action Items & Objections",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        440
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CRED_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const meta = $('Chunk Transcript').first().json;\nconst ai = JSON.parse($input.first().json.choices?.[0]?.message?.content || '{}');\nreturn [{ json: { ...meta, summary: ai.summary || '', objections: (ai.objections || []).join(', '), actions: (ai.action_items || []).map(a=>`- ${a}`).join('\\n'), followup_email: ai.followup_email || '' } }];"
+      },
+      "id": "5c2118e6-9f85-5b11-897e-491bb7248a56",
+      "name": "Format Recap",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DATABASE_ID",
+          "mode": "id"
+        },
+        "title": "={{ $json.call_title }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Status|select",
+              "selectValue": "Recap Sent"
+            }
+          ]
+        },
+        "blockUi": {
+          "blockValues": [
+            {
+              "type": "paragraph",
+              "textContent": "={{ `Summary: ${$json.summary}\\nObjections: ${$json.objections}\\nActions:\\n${$json.actions}` }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4e1befb6-cc51-5e80-a0a4-2e4ac8abf5b3",
+      "name": "Log Call Recap to Notion",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        340
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "REPLACE_WITH_NOTION_CRED_ID",
+          "name": "Notion Integration"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000SALES01",
+          "mode": "id"
+        },
+        "text": "=:memo: *Call Recap:* {{ $json.call_title }}\n*Actions:*\n{{ $json.actions }}\n*Draft Follow-up for {{ $json.prospect_email }}:*\n{{ $json.followup_email }}",
+        "otherOptions": {}
+      },
+      "id": "9c4cef67-5466-5f98-8103-15e7ce88635b",
+      "name": "Share Recap & Draft in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        520
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Transcript Ready Webhook": {
+      "main": [
+        [
+          {
+            "node": "Chunk Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chunk Transcript": {
+      "main": [
+        [
+          {
+            "node": "Extract Action Items & Objections",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Action Items & Objections": {
+      "main": [
+        [
+          {
+            "node": "Format Recap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Recap": {
+      "main": [
+        [
+          {
+            "node": "Log Call Recap to Notion",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Share Recap & Draft in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "5e5dd2bc-17cb-512a-a27c-f1925c59552a",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "e13822e1-7a50-5138-be5b-df37c61b684d",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "da3ba01e-177e-5d19-bc0c-647e3624130b",
+      "name": "sales-ops"
+    }
+  ]
+}

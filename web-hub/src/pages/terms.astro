@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { BRAND } from '../data/catalog';
+---
+<BaseLayout
+  title="Terms of Use | KadroKit"
+  description="Terms of use for KadroKit free browser utilities, embeddable Notion widgets, and digital Pro Pack licenses."
+  canonicalPath="/terms"
+>
+  <div class="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6">
+    <div>
+      <span class="text-xs font-mono uppercase tracking-wider text-[#22D3EE]">Legal</span>
+      <h1 class="mt-2 text-3xl font-bold text-[#F8FAFC]">Terms of Use</h1>
+      <p class="mt-1 text-xs font-mono text-[#94A3B8]">Effective Date: December 2026</p>
+    </div>
+
+    <div class="kk-card p-6 space-y-4 text-sm text-[#94A3B8] leading-relaxed">
+      <h2 class="text-base font-semibold text-[#F8FAFC]">1. Free Tools &amp; Widgets</h2>
+      <p>
+        KadroKit free web utilities and Notion embed widgets are provided "as is" without warranty of any kind. Financial, tax cushion, SaaS runway, and ROAS calculations are informational estimates and do not constitute legal, tax, or investment advice.
+      </p>
+
+      <h2 class="text-base font-semibold text-[#F8FAFC]">2. Digital Product Licenses</h2>
+      <p>
+        Paid Pro Packs purchased via <a href={BRAND.gumroadBase} target="_blank" rel="noopener" class="text-[#22D3EE] underline">{BRAND.gumroadBase}</a> grant a non-exclusive, single-operator or internal-team license to use and customize the templates, spreadsheets, and n8n workflows for your own business or client delivery. Redistribution, reselling, or republishing of raw KadroKit templates as competing template packs is prohibited.
+      </p>
+
+      <h2 class="text-base font-semibold text-[#F8FAFC]">3. Widget Attribution</h2>
+      <p>
+        Free Notion widgets include a discreet attribution link in embed mode. Please keep embeds intact when sharing public Notion pages.
+      </p>
+
+      <h2 class="text-base font-semibold text-[#F8FAFC]">4. Support</h2>
+      <p>
+        Questions or license inquiries: <a href={`mailto:${BRAND.email}`} class="text-[#22D3EE] underline">{BRAND.email}</a>.
+      </p>
+    </div>
+  </div>
+</BaseLayout>

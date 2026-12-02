@@ -1,0 +1,282 @@
+{
+  "schema_version": "kadrokit.notion.blueprint.v1",
+  "system_slug": "indie-saas-launch-os",
+  "name": "Indie SaaS Launch & MRR Operating System",
+  "editions": {
+    "free_lite_url": "https://kadrokit.gumroad.com/l/saas-launch-lite",
+    "pro_url": "https://kadrokit.gumroad.com/l/indie-saas-launch-os",
+    "pro_price": "$29"
+  },
+  "companion_tools": {
+    "web_calculator": "https://kadrokit.pages.dev/tools/saas-unit-economics",
+    "excel_workbook": "products/spreadsheets/KadroKit-SaaS-Unit-Economics-Runway-Model.xlsx"
+  },
+  "embedded_widgets": [
+    {
+      "slug": "countdown",
+      "title": "Product Hunt Launch",
+      "url": "https://kadrokit.pages.dev/widgets/countdown?theme=dark&accent=22D3EE&title=Product%20Hunt%20Launch&embed=1"
+    },
+    {
+      "slug": "progress",
+      "title": "Road to $10k MRR",
+      "url": "https://kadrokit.pages.dev/widgets/progress?theme=dark&accent=22D3EE&title=Road%20to%20%2410k%20MRR&embed=1"
+    },
+    {
+      "slug": "pomodoro",
+      "title": "Shipping Focus Timer",
+      "url": "https://kadrokit.pages.dev/widgets/pomodoro?theme=dark&accent=22D3EE&title=Shipping%20Focus%20Timer&embed=1"
+    }
+  ],
+  "dashboard_callouts": [
+    {
+      "icon": "flame",
+      "title": "Ship Fast, Measure Unit Economics",
+      "body": "Validate CAC, LTV, and runway monthly using https://kadrokit.pages.dev/tools/saas-unit-economics."
+    },
+    {
+      "icon": "check",
+      "title": "Launch Readiness Gate",
+      "body": "Complete all P0 items in Launch Checklist before toggling Stripe live keys."
+    }
+  ],
+  "databases": {
+    "roadmap": {
+      "title": "Product Roadmap & Bugs",
+      "properties": {
+        "Feature / Issue": {
+          "type": "title"
+        },
+        "Stage": {
+          "type": "status",
+          "options": [
+            "Triage",
+            "Building",
+            "QA",
+            "Shipped"
+          ]
+        },
+        "Priority": {
+          "type": "select",
+          "options": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "Category": {
+          "type": "select",
+          "options": [
+            "Core App",
+            "Billing",
+            "Onboarding",
+            "Growth"
+          ]
+        },
+        "Target Date": {
+          "type": "date"
+        },
+        "ICE Score": {
+          "type": "number",
+          "format": "number"
+        },
+        "Launch Blocker": {
+          "type": "checkbox"
+        },
+        "Spec URL": {
+          "type": "url"
+        }
+      },
+      "rows": [
+        {
+          "Feature / Issue": "Stripe Checkout & Webhook Provisioning",
+          "Stage": "Shipped",
+          "Priority": "P0",
+          "Category": "Billing",
+          "Target Date": "2026-12-01",
+          "ICE Score": 95,
+          "Launch Blocker": true,
+          "Spec URL": "https://kadrokit.pages.dev"
+        },
+        {
+          "Feature / Issue": "Interactive Onboarding Checklist",
+          "Stage": "Building",
+          "Priority": "P0",
+          "Category": "Onboarding",
+          "Target Date": "2026-12-06",
+          "ICE Score": 88,
+          "Launch Blocker": true,
+          "Spec URL": "https://kadrokit.pages.dev"
+        },
+        {
+          "Feature / Issue": "Team Seat Invite Flow",
+          "Stage": "QA",
+          "Priority": "P1",
+          "Category": "Core App",
+          "Target Date": "2026-12-09",
+          "ICE Score": 78,
+          "Launch Blocker": false,
+          "Spec URL": "https://kadrokit.pages.dev"
+        },
+        {
+          "Feature / Issue": "Referral Partner Widget",
+          "Stage": "Triage",
+          "Priority": "P2",
+          "Category": "Growth",
+          "Target Date": "2026-12-18",
+          "ICE Score": 64,
+          "Launch Blocker": false,
+          "Spec URL": "https://kadrokit.pages.dev"
+        }
+      ]
+    },
+    "launch_checklist": {
+      "title": "Launch & Distribution Checklist",
+      "properties": {
+        "Task": {
+          "type": "title"
+        },
+        "Channel": {
+          "type": "select",
+          "options": [
+            "Product Hunt",
+            "SEO",
+            "Email",
+            "Infra",
+            "Legal"
+          ]
+        },
+        "Status": {
+          "type": "status",
+          "options": [
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        "Due Date": {
+          "type": "date"
+        },
+        "Done": {
+          "type": "checkbox"
+        },
+        "Asset URL": {
+          "type": "url"
+        },
+        "Notes": {
+          "type": "rich_text"
+        }
+      },
+      "rows": [
+        {
+          "Task": "Verify Privacy Policy & Terms routes",
+          "Channel": "Legal",
+          "Status": "Done",
+          "Due Date": "2026-12-02",
+          "Done": true,
+          "Asset URL": "https://kadrokit.pages.dev/privacy",
+          "Notes": "Static compliance pages live"
+        },
+        {
+          "Task": "Submit XML Sitemap & IndexNow key",
+          "Channel": "SEO",
+          "Status": "Done",
+          "Due Date": "2026-12-03",
+          "Done": true,
+          "Asset URL": "https://kadrokit.pages.dev/sitemap-index.xml",
+          "Notes": "Verify 200 OK"
+        },
+        {
+          "Task": "Record 60-second Product Hunt demo GIF",
+          "Channel": "Product Hunt",
+          "Status": "In Progress",
+          "Due Date": "2026-12-07",
+          "Done": false,
+          "Asset URL": "https://kadrokit.pages.dev",
+          "Notes": "Highlight time-to-value in first 10s"
+        },
+        {
+          "Task": "Schedule 3-part Waitlist Launch Sequence",
+          "Channel": "Email",
+          "Status": "Todo",
+          "Due Date": "2026-12-10",
+          "Done": false,
+          "Asset URL": "https://kadrokit.gumroad.com",
+          "Notes": "Include early-bird discount code"
+        }
+      ]
+    },
+    "mrr_experiments": {
+      "title": "Growth & MRR Experiments",
+      "properties": {
+        "Experiment": {
+          "type": "title"
+        },
+        "Result": {
+          "type": "select",
+          "options": [
+            "Running",
+            "Win",
+            "Loss",
+            "Inconclusive"
+          ]
+        },
+        "MRR Impact": {
+          "type": "number",
+          "format": "dollar"
+        },
+        "Lift %": {
+          "type": "number",
+          "format": "percent"
+        },
+        "Start Date": {
+          "type": "date"
+        },
+        "Verified": {
+          "type": "checkbox"
+        },
+        "Hypothesis": {
+          "type": "rich_text"
+        }
+      },
+      "rows": [
+        {
+          "Experiment": "Annual Plan 2-Months-Free Default Toggle",
+          "Result": "Win",
+          "MRR Impact": 640,
+          "Lift %": 0.18,
+          "Start Date": "2026-11-10",
+          "Verified": true,
+          "Hypothesis": "Anchoring annual savings lifts upfront cash"
+        },
+        {
+          "Experiment": "Free Micro-Tool Lead Magnet Funnel",
+          "Result": "Win",
+          "MRR Impact": 920,
+          "Lift %": 0.24,
+          "Start Date": "2026-11-18",
+          "Verified": true,
+          "Hypothesis": "Calculator users convert 3x higher than cold blog readers"
+        },
+        {
+          "Experiment": "14-Day vs 7-Day Reverse Trial",
+          "Result": "Running",
+          "MRR Impact": 0,
+          "Lift %": 0.0,
+          "Start Date": "2026-12-01",
+          "Verified": false,
+          "Hypothesis": "Shorter window increases activation urgency"
+        },
+        {
+          "Experiment": "Exit-Intent 15% Coupon Modal",
+          "Result": "Loss",
+          "MRR Impact": -120,
+          "Lift %": -0.04,
+          "Start Date": "2026-11-01",
+          "Verified": true,
+          "Hypothesis": "Discounting trained users to wait"
+        }
+      ]
+    }
+  }
+}

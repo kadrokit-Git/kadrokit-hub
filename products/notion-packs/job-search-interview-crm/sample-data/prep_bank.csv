@@ -1,0 +1,5 @@
+Topic / Prompt,Track,Confidence,Last Practiced,Drilled 3x,Reference URL,Key Takeaways
+Idempotent Webhook Queue at 10k RPS,System Design,Interview Ready,2026-12-01,True,https://kadrokit.pages.dev,"Cover deduplication keys, DLQ, and backpressure"
+Led zero-downtime billing migration,Behavioral STAR,Interview Ready,2026-11-30,True,https://kadrokit.pages.dev,Highlight 99.99% uptime and $42k/yr infra savings
+Rate Limiter Token Bucket vs Sliding Window,Coding,Solid,2026-11-28,False,https://kadrokit.pages.dev,Implement Redis Lua atomic check
+Disagree and Commit on API Versioning,Culture Fit,Needs Drill,2026-11-24,False,https://kadrokit.pages.dev,Keep framing collaborative and metric-focused

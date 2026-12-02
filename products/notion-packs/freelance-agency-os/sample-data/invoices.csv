@@ -1,0 +1,5 @@
+Invoice #,Client,Status,Amount,Due Date,Tax Reserve 28%,Paid,Receipt URL
+INV-1005,Northstar Labs,Paid,4800,2026-11-15,1344,True,https://stripe.com
+INV-1006,Lumen AI,Paid,6400,2026-11-25,1792,True,https://stripe.com
+INV-1007,Kestrel Media,Sent,3000,2026-12-15,840,False,https://stripe.com
+INV-1008,Brightline Ops,Paid,4200,2026-12-01,1176,True,https://stripe.com

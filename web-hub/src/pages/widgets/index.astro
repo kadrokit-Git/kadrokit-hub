@@ -1,0 +1,220 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { WIDGETS } from '../../data/catalog';
+---
+<BaseLayout
+  title="Free Embeddable Notion Widgets & URL Builder | KadroKit"
+  description="Customize and embed 4 free dark-tech Notion widgets: Progress Bar, Pomodoro Timer, Remote World Clock, and Launch Countdown."
+  canonicalPath="/widgets"
+>
+  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <div class="max-w-3xl mb-8">
+      <span class="text-xs font-mono uppercase tracking-wider text-[#34D399]">Notion Embed Studio</span>
+      <h1 class="mt-2 text-3xl font-bold tracking-tight text-[#F8FAFC]">
+        4 Free Embeddable Notion Widgets + URL Builder
+      </h1>
+      <p class="mt-2 text-sm sm:text-base text-[#94A3B8]">
+        Configure your theme, accent color, and title below, copy the <code class="text-[#22D3EE]">?embed=1</code> URL, and paste it into any Notion page using <code class="text-[#22D3EE]">/embed</code>.
+      </p>
+    </div>
+
+    <!-- Interactive URL Builder -->
+    <section class="kk-card p-6 mb-10 border-[#22D3EE]/30">
+      <h2 class="text-lg font-semibold text-[#F8FAFC] mb-4">Interactive Widget URL Builder</h2>
+      <div class="grid gap-6 lg:grid-cols-12">
+        <div class="lg:col-span-5 space-y-4">
+          <div>
+            <label for="wb-widget" class="block text-xs font-mono text-[#94A3B8] mb-1.5">Widget Type</label>
+            <select id="wb-widget" class="kk-input">
+              {WIDGETS.map((w) => (
+                <option value={w.slug}>{w.shortTitle} (/widgets/{w.slug})</option>
+              ))}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="wb-theme" class="block text-xs font-mono text-[#94A3B8] mb-1.5">Theme</label>
+              <select id="wb-theme" class="kk-input">
+                <option value="dark">Dark (Slate 900)</option>
+                <option value="light">Light (Crisp White)</option>
+              </select>
+            </div>
+            <div>
+              <label for="wb-accent" class="block text-xs font-mono text-[#94A3B8] mb-1.5">Accent Hex</label>
+              <div class="flex gap-2">
+                <input id="wb-accent" type="text" value="22D3EE" maxlength="6" class="kk-input font-mono" />
+                <input id="wb-accent-picker" type="color" value="#22D3EE" class="h-9 w-11 rounded bg-[#1E293B] border border-slate-400/20 cursor-pointer" aria-label="Accent color picker" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="wb-title" class="block text-xs font-mono text-[#94A3B8] mb-1.5">Card Title</label>
+            <input id="wb-title" type="text" value="2026 Execution Progress" class="kk-input" />
+          </div>
+
+          <div id="wb-extra-progress">
+            <label for="wb-mode" class="block text-xs font-mono text-[#94A3B8] mb-1.5">Progress Mode</label>
+            <select id="wb-mode" class="kk-input">
+              <option value="year">Year Progress</option>
+              <option value="quarter">Quarter Progress</option>
+              <option value="month">Month Progress</option>
+              <option value="week">Week Progress</option>
+            </select>
+          </div>
+
+          <div id="wb-extra-countdown" class="hidden">
+            <label for="wb-date" class="block text-xs font-mono text-[#94A3B8] mb-1.5">Target Date</label>
+            <input id="wb-date" type="date" value="2026-12-31" class="kk-input font-mono" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-mono text-[#94A3B8] mb-1.5">Generated Notion Embed URL</label>
+            <div class="flex gap-2">
+              <input id="wb-output-url" type="text" readonly class="kk-input font-mono text-xs text-[#22D3EE]" />
+              <button id="wb-copy-btn" type="button" class="kk-btn-primary shrink-0 text-xs">
+                Copy
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-mono text-[#94A3B8]">Live Notion Embed Preview (?embed=1)</span>
+            <a id="wb-open-link" href="/widgets/progress?theme=dark&accent=22D3EE&embed=1" target="_blank" rel="noopener" class="text-xs font-mono text-[#22D3EE] hover:underline">
+              Open in New Tab ↗
+            </a>
+          </div>
+          <iframe
+            id="wb-preview-frame"
+            src="/widgets/progress?theme=dark&accent=22D3EE&mode=year&embed=1"
+            title="Live Widget Preview"
+            class="w-full h-80 rounded-xl border border-slate-400/20 bg-[#020617]"
+          ></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- All 4 Widget Cards -->
+    <section class="grid gap-5 sm:grid-cols-2 mb-12">
+      {WIDGETS.map((w) => (
+        <div class="kk-card p-6 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-mono text-[#34D399]">/widgets/{w.slug}</span>
+            <h2 class="mt-1 text-lg font-semibold text-[#F8FAFC]">{w.title}</h2>
+            <p class="mt-2 text-sm text-[#94A3B8]">{w.description}</p>
+          </div>
+          <div class="mt-5 flex flex-wrap gap-2.5">
+            <a href={`/widgets/${w.slug}`} class="kk-btn-primary text-xs">
+              Open Widget Page
+            </a>
+            <a href={`/widgets/${w.slug}?${w.defaultParams}`} target="_blank" rel="noopener" class="kk-btn-secondary text-xs">
+              Preview Embed Mode
+            </a>
+          </div>
+        </div>
+      ))}
+    </section>
+
+    <!-- Notion Embed Instructions -->
+    <section class="kk-card p-6">
+      <h2 class="text-lg font-semibold text-[#F8FAFC] mb-4">How to Embed in Notion (30 Seconds)</h2>
+      <div class="grid gap-4 md:grid-cols-3 text-sm text-[#94A3B8]">
+        <div class="rounded-lg bg-[#1E293B]/60 p-4 border border-slate-400/10">
+          <div class="font-mono text-xs text-[#22D3EE] mb-1">Step 01</div>
+          <div class="font-semibold text-[#F8FAFC] mb-1">Configure &amp; Copy URL</div>
+          <p class="text-xs leading-relaxed">Select Dark or Light theme, set your accent hex (e.g. 22D3EE or 34D399), and copy the generated <code class="text-[#F8FAFC]">?embed=1</code> URL.</p>
+        </div>
+        <div class="rounded-lg bg-[#1E293B]/60 p-4 border border-slate-400/10">
+          <div class="font-mono text-xs text-[#22D3EE] mb-1">Step 02</div>
+          <div class="font-semibold text-[#F8FAFC] mb-1">Create /embed Block</div>
+          <p class="text-xs leading-relaxed">In your Notion page, type <code class="text-[#F8FAFC]">/embed</code>, paste the KadroKit widget URL, and click <strong>Embed link</strong>.</p>
+        </div>
+        <div class="rounded-lg bg-[#1E293B]/60 p-4 border border-slate-400/10">
+          <div class="font-mono text-xs text-[#22D3EE] mb-1">Step 03</div>
+          <div class="font-semibold text-[#F8FAFC] mb-1">Resize Cleanly</div>
+          <p class="text-xs leading-relaxed">Drag the Notion block handles to fit a dashboard column. In <code class="text-[#F8FAFC]">?embed=1</code> mode, site headers and footers are hidden automatically.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var slugEl = document.getElementById('wb-widget');
+      var themeEl = document.getElementById('wb-theme');
+      var accentEl = document.getElementById('wb-accent');
+      var pickerEl = document.getElementById('wb-accent-picker');
+      var titleEl = document.getElementById('wb-title');
+      var modeEl = document.getElementById('wb-mode');
+      var dateEl = document.getElementById('wb-date');
+      var extraProgress = document.getElementById('wb-extra-progress');
+      var extraCountdown = document.getElementById('wb-extra-countdown');
+      var outEl = document.getElementById('wb-output-url');
+      var frameEl = document.getElementById('wb-preview-frame');
+      var openLink = document.getElementById('wb-open-link');
+      var copyBtn = document.getElementById('wb-copy-btn');
+
+      var defaultTitles = {
+        progress: '2026 Execution Progress',
+        pomodoro: 'Deep Work Sprint',
+        'world-clock': 'Global Ops Clock',
+        countdown: 'Wave 1 Launch Window',
+      };
+
+      function updateBuilder(updateTitleDefault) {
+        var slug = slugEl.value;
+        if (updateTitleDefault && defaultTitles[slug]) {
+          titleEl.value = defaultTitles[slug];
+        }
+
+        extraProgress.classList.toggle('hidden', slug !== 'progress');
+        extraCountdown.classList.toggle('hidden', slug !== 'countdown');
+
+        var accent = (accentEl.value || '22D3EE').replace('#', '').toUpperCase();
+        if (!/^[0-9A-F]{6}$/.test(accent)) accent = '22D3EE';
+
+        var params = new URLSearchParams();
+        params.set('theme', themeEl.value);
+        params.set('accent', accent);
+        if (titleEl.value.trim()) params.set('title', titleEl.value.trim());
+        if (slug === 'progress') params.set('mode', modeEl.value);
+        if (slug === 'countdown' && dateEl.value) params.set('date', dateEl.value);
+        params.set('embed', '1');
+
+        var relPath = '/widgets/' + slug + '?' + params.toString();
+        var prodUrl = 'https://kadrokit.pages.dev' + relPath;
+
+        outEl.value = prodUrl;
+        frameEl.src = relPath;
+        openLink.href = relPath;
+      }
+
+      slugEl.addEventListener('change', function () { updateBuilder(true); });
+      themeEl.addEventListener('change', function () { updateBuilder(false); });
+      modeEl.addEventListener('change', function () { updateBuilder(false); });
+      dateEl.addEventListener('change', function () { updateBuilder(false); });
+      titleEl.addEventListener('input', function () { updateBuilder(false); });
+      accentEl.addEventListener('input', function () {
+        var v = accentEl.value.replace('#', '');
+        if (/^[0-9a-fA-F]{6}$/.test(v)) pickerEl.value = '#' + v;
+        updateBuilder(false);
+      });
+      pickerEl.addEventListener('input', function () {
+        accentEl.value = pickerEl.value.replace('#', '').toUpperCase();
+        updateBuilder(false);
+      });
+
+      copyBtn.addEventListener('click', function () {
+        navigator.clipboard.writeText(outEl.value).then(function () {
+          copyBtn.textContent = 'Copied!';
+          setTimeout(function () { copyBtn.textContent = 'Copy'; }, 1500);
+        });
+      });
+
+      updateBuilder(false);
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,26 @@
+{
+  "pack_id": "pro-sales-ops-pack",
+  "gumroad_slug": "n8n-sales-ops-pack",
+  "name": "n8n AI Sales Ops Pack (8 Production Workflows)",
+  "price_usd": 39,
+  "n8n_min_version": "1.30.0",
+  "workflow_count": 8,
+  "workflows": [
+    "01-inbound-lead-enrichment-crm.json",
+    "02-calendly-booking-prep-brief.json",
+    "03-proposal-signed-onboarding-kickoff.json",
+    "04-stale-deal-rescue-sequence.json",
+    "05-gong-call-transcript-followup.json",
+    "06-linkedin-intent-signal-router.json",
+    "07-trial-signup-product-qualified-lead.json",
+    "08-weekly-pipeline-forecast-digest.json"
+  ],
+  "required_credentials": [
+    "openAiApi",
+    "notionApi",
+    "slackApi",
+    "googleSheetsOAuth2Api",
+    "smtp"
+  ],
+  "support": "kadrokit.hq@gmail.com"
+}

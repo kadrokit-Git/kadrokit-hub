@@ -1,0 +1,293 @@
+{
+  "name": "KadroKit Finance Ops 02 \u2014 AI Expense Receipt Categorizer & Tax Tagger",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Finance Ops #02: Expense Receipt Categorizer\n\nExtracts vendor, total, tax, and Schedule C / SaaS expense category using OpenAI, writes to Google Sheets `Expenses`, and flags missing VAT/Tax IDs.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "9b4a40d8-0334-5157-8340-65fe881ec7ee",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kadrokit-expense-receipt",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "f64d79c0-3395-5973-9fc4-dab9469cf0b2",
+      "name": "Receipt Intake Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        180,
+        440
+      ],
+      "webhookId": "2077ec1a-df9f-5f07-8580-925b772f5c77"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: \"Extract receipt JSON: {\\\"vendor\\\": string, \\\"date\\\": \\\"YYYY-MM-DD\\\", \\\"total\\\": number, \\\"tax\\\": number, \\\"category\\\": \\\"Software\\\"|\\\"Contractors\\\"|\\\"Marketing\\\"|\\\"Travel\\\"|\\\"Office\\\", \\\"deductible_pct\\\": number, \\\"has_tax_id\\\": boolean}.\" }, { role: 'user', content: $json.body.receipt_text || JSON.stringify($json.body) }] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "3db0b588-c00d-56bf-acfc-6bf6e001ede9",
+      "name": "Classify Expense JSON",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        440
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CRED_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = JSON.parse($input.first().json.choices?.[0]?.message?.content || '{}');\nconst total = Number(d.total || 0);\nconst pct = Number(d.deductible_pct ?? 100);\nreturn [{ json: { vendor: d.vendor || 'Unknown', date: d.date || new Date().toISOString().slice(0,10), total, tax: Number(d.tax || 0), category: d.category || 'Software', deductible_amount: Number((total * pct / 100).toFixed(2)), has_tax_id: Boolean(d.has_tax_id) } }];"
+      },
+      "id": "6db6c2b0-833a-55b3-b8d1-54e6a2ceb661",
+      "name": "Normalize Expense Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Expenses",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $json.date }}",
+            "Vendor": "={{ $json.vendor }}",
+            "Category": "={{ $json.category }}",
+            "Total": "={{ $json.total }}",
+            "Tax": "={{ $json.tax }}",
+            "Deductible": "={{ $json.deductible_amount }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "f1d207bc-97f9-5551-951e-cccab01576e7",
+      "name": "Log to Expenses Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        440
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GSHEETS_CRED_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "bf56756d-b8e8-5a00-ba79-799f871d6337",
+              "leftValue": "={{ !$('Normalize Expense Row').first().json.has_tax_id }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "90b823bc-712c-56ee-a6b5-c2d66587d1d7",
+      "name": "Missing Tax ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1220,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000FINANCE01",
+          "mode": "id"
+        },
+        "text": "=:warning: Receipt from *{{ $('Normalize Expense Row').first().json.vendor }}* (${{ $('Normalize Expense Row').first().json.total }}) is missing a Vendor Tax/VAT ID.",
+        "otherOptions": {}
+      },
+      "id": "ac59d28e-6355-5a98-bf36-06100157f730",
+      "name": "Flag Missing Tax ID",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1480,
+        340
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fdcc9089-427e-5a7a-a2ff-b32ccb0e9fdf",
+              "name": "status",
+              "value": "compliant_logged",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2f7b4930-0fb2-55ae-beb4-d0ce720b5cea",
+      "name": "Compliant Receipt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1480,
+        560
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receipt Intake Webhook": {
+      "main": [
+        [
+          {
+            "node": "Classify Expense JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Expense JSON": {
+      "main": [
+        [
+          {
+            "node": "Normalize Expense Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Expense Row": {
+      "main": [
+        [
+          {
+            "node": "Log to Expenses Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to Expenses Sheet": {
+      "main": [
+        [
+          {
+            "node": "Missing Tax ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Missing Tax ID?": {
+      "main": [
+        [
+          {
+            "node": "Flag Missing Tax ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compliant Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "af28c817-a52f-5556-9271-d6b3ce023249",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "e52c3955-7d1c-5dc5-927c-9ad308953179",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "3526df4a-9072-5092-b5ab-18060f75c751",
+      "name": "finance-ops"
+    }
+  ]
+}

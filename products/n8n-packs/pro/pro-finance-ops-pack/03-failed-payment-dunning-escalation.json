@@ -1,0 +1,237 @@
+{
+  "name": "KadroKit Finance Ops 03 \u2014 Failed Payment Dunning & Recovery Escalation",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Finance Ops #03: Failed Payment Dunning\n\nHandles Stripe `invoice.payment_failed`. Sends a friendly card-update email on attempt 1-2, and escalates to Slack on attempt 3+ to prevent involuntary churn.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "77ef71dd-06e7-51fc-a693-d357e52bf7e5",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kadrokit-dunning-failed",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "1e34fe4d-3d11-5761-9f5d-ccebb9585d19",
+      "name": "Stripe Failed Payment Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        180,
+        440
+      ],
+      "webhookId": "73a0ac5d-4ee1-57cc-8c0d-34db2f976a51"
+    },
+    {
+      "parameters": {
+        "jsCode": "const obj = $input.first().json.body?.data?.object || $input.first().json.data?.object || {};\nconst attempts = Number(obj.attempt_count || 1);\nreturn [{ json: { customer_email: obj.customer_email || 'billing@example.com', amount_due: Number(obj.amount_due || 0) / 100, attempts, hosted_url: obj.hosted_invoice_url || 'https://billing.example.com', is_final_escalation: attempts >= 3 } }];"
+      },
+      "id": "fb5416d1-b4fa-58ac-a51e-f685d111abbe",
+      "name": "Parse Attempt Count",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "kadrokit.hq@gmail.com",
+        "toEmail": "={{ $json.customer_email }}",
+        "subject": "Action needed: Please update your payment method",
+        "emailFormat": "text",
+        "text": "={{ `Hi there,\\n\\nYour recent payment of $${$json.amount_due} did not go through (attempt #${$json.attempts}).\\nPlease update your card here: ${$json.hosted_url}` }}",
+        "options": {}
+      },
+      "id": "8ea0c830-5eab-5ab7-b1b4-b8efdf431f7e",
+      "name": "Send Card Update Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        440
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CRED_ID",
+          "name": "SMTP Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "8cc373b2-3997-58cc-8ddc-2a8f5de17317",
+              "leftValue": "={{ $('Parse Attempt Count').first().json.is_final_escalation }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "99c2a60b-536d-5112-ae7f-5d1f55c82c27",
+      "name": "Attempt >= 3?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        980,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000FINANCE01",
+          "mode": "id"
+        },
+        "text": "=:rotating_light: *Dunning Escalation (Attempt #{{ $('Parse Attempt Count').first().json.attempts }})* \u2014 {{ $('Parse Attempt Count').first().json.customer_email }} owes *${{ $('Parse Attempt Count').first().json.amount_due }}*",
+        "otherOptions": {}
+      },
+      "id": "d048fece-0097-524c-a623-f8fd31435d86",
+      "name": "Escalate At-Risk Account",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        340
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2d8a7945-8e50-50ac-892d-83145451f35e",
+              "name": "status",
+              "value": "dunning_email_sent",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "79be06a7-0780-55d3-90b8-7148af008e04",
+      "name": "Automated Email Sent",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1240,
+        560
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Stripe Failed Payment Webhook": {
+      "main": [
+        [
+          {
+            "node": "Parse Attempt Count",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Attempt Count": {
+      "main": [
+        [
+          {
+            "node": "Send Card Update Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Card Update Email": {
+      "main": [
+        [
+          {
+            "node": "Attempt >= 3?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attempt >= 3?": {
+      "main": [
+        [
+          {
+            "node": "Escalate At-Risk Account",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Automated Email Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "9e8902cb-9dc4-5ab0-a7db-399496effdc4",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "cf84e43b-b816-576d-b734-d36cd75f3414",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "3526df4a-9072-5092-b5ab-18060f75c751",
+      "name": "finance-ops"
+    }
+  ]
+}

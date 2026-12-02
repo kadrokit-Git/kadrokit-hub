@@ -1,0 +1,300 @@
+{
+  "name": "KadroKit Free 02 \u2014 Automated Invoice Intake to Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## KadroKit Free #02: Automated Invoice Intake to Google Sheets\n\n1. Point your billing/receipt form or email parser to the Webhook URL.\n2. Connect OpenAI credential in `Extract Invoice Fields` (supports text or PDF summary).\n3. Connect Google Sheets OAuth2 and replace `YOUR_GOOGLE_SHEET_ID`.\n4. Invoices over $1,000 trigger an immediate Slack approval ping.\n\nNeed Xero/QuickBooks sync & VAT splits? Get **n8n Finance Ops Pack**: https://kadrokit.gumroad.com/l/n8n-finance-ops-pack",
+        "height": 290,
+        "width": 460,
+        "color": 4
+      },
+      "id": "ab08d39e-4325-55a1-87dc-285b92f77abf",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        140,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kadrokit-invoice-intake",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "bb246392-3e96-5ca6-9f0b-df39cc8ab8a1",
+      "name": "Invoice Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        440
+      ],
+      "webhookId": "4c92cc15-9ad5-5228-b0a6-9c0614de240d"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: 'Extract invoice JSON: {\"vendor\": string, \"invoice_number\": string, \"invoice_date\": \"YYYY-MM-DD\", \"currency\": string, \"subtotal\": number, \"tax\": number, \"total\": number, \"category\": string}.' }, { role: 'user', content: $json.body.raw_text || JSON.stringify($json.body) }] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "1eb527a8-907f-585b-b5d1-eff6006dd7c6",
+      "name": "Extract Invoice Fields",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        440
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CRED_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.choices?.[0]?.message?.content || '{}';\nconst data = JSON.parse(raw);\nconst total = Number(data.total || 0);\nconst tax = Number(data.tax || 0);\nconst subtotal = Number(data.subtotal || (total - tax));\nreturn [{ json: {\n  vendor: data.vendor || 'Unknown Vendor',\n  invoice_number: data.invoice_number || `INV-${Date.now()}`,\n  invoice_date: data.invoice_date || new Date().toISOString().slice(0, 10),\n  currency: (data.currency || 'USD').toUpperCase(),\n  subtotal: Number(subtotal.toFixed(2)),\n  tax: Number(tax.toFixed(2)),\n  total: Number(total.toFixed(2)),\n  category: data.category || 'Operations',\n  needs_approval: total >= 1000,\n  logged_at: new Date().toISOString()\n} }];"
+      },
+      "id": "87d76b3d-2461-5f34-8d4e-a573922561f9",
+      "name": "Validate & Format Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Invoices",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Vendor": "={{ $json.vendor }}",
+            "Invoice #": "={{ $json.invoice_number }}",
+            "Date": "={{ $json.invoice_date }}",
+            "Currency": "={{ $json.currency }}",
+            "Subtotal": "={{ $json.subtotal }}",
+            "Tax": "={{ $json.tax }}",
+            "Total": "={{ $json.total }}",
+            "Category": "={{ $json.category }}",
+            "Logged At": "={{ $json.logged_at }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "e2a49b72-6987-5d3d-8fe4-c1ff939d59ba",
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        980,
+        440
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GSHEETS_CRED_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c833aca1-f0f6-57a7-a051-9bd4167fe71c",
+              "leftValue": "={{ $('Validate & Format Row').first().json.needs_approval }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bf634035-7d52-539c-b297-4216e62e4fc7",
+      "name": "Over $1,000 Threshold?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000FINANCE00",
+          "mode": "id"
+        },
+        "text": "=:receipt: *High-Value Invoice Logged* \u2014 {{ $('Validate & Format Row').first().json.vendor }} | #{{ $('Validate & Format Row').first().json.invoice_number }} | *{{ $('Validate & Format Row').first().json.currency }} {{ $('Validate & Format Row').first().json.total }}*",
+        "otherOptions": {}
+      },
+      "id": "abaada4c-9363-5f7c-9641-a49a8bb80dfc",
+      "name": "Notify Finance Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1500,
+        340
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0ab099da-30fe-5d54-ae0a-502113c48631",
+              "name": "status",
+              "value": "logged_auto_approved",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "20857d6e-19ea-5709-92a2-9170e93a11f3",
+      "name": "Done (Auto-Approved)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1500,
+        540
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Invoice Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract Invoice Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Invoice Fields": {
+      "main": [
+        [
+          {
+            "node": "Validate & Format Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Format Row": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Over $1,000 Threshold?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Over $1,000 Threshold?": {
+      "main": [
+        [
+          {
+            "node": "Notify Finance Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Done (Auto-Approved)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "8ea8e3f5-0819-54d0-bdc8-06879ae3141f",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "d0d93032-0197-5222-ae1e-d9472589d183",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "a13109eb-8886-598e-a56f-67af5d256d72",
+      "name": "free"
+    },
+    {
+      "id": "ba31ba69-84f9-57e2-a551-eb65567bc7ca",
+      "name": "finance"
+    },
+    {
+      "id": "b7d4e9d2-62f5-5403-b3c0-c9f29e3eb560",
+      "name": "google-sheets"
+    }
+  ]
+}

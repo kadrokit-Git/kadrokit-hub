@@ -1,0 +1,326 @@
+{
+  "name": "KadroKit Growth Ops 02 \u2014 Weekly SERP Keyword Rank Tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Growth Ops #02: Weekly SERP Keyword Rank Tracker\n\nQueries your SEO/SERP API weekly for core money keywords, compares against last week's rank in static data, logs to Google Sheets `RankTracker`, and alerts on >3 spot drops.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "ee0d5cee-90c3-5b16-ba99-de600bea5997",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 6,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "711d11df-7b10-55f2-a611-ed1167ac4946",
+      "name": "Weekly Monday 06:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { keyword: 'n8n workflow templates', target_domain: 'kadrokit.pages.dev' } }, { json: { keyword: 'notion freelance portal', target_domain: 'kadrokit.pages.dev' } }];"
+      },
+      "id": "8a4f05bc-a4b3-5dec-9d71-f724f69bacf4",
+      "name": "Keyword List",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://serpapi.com/search.json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.keyword }}"
+            },
+            {
+              "name": "api_key",
+              "value": "YOUR_SERPAPI_KEY"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "c18496c4-3870-58ba-a27a-b47f31c5a453",
+      "name": "Query SERP API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nsd.ranks = sd.ranks || {};\nconst items = $input.all();\nconst kws = $('Keyword List').all();\nreturn items.map((it, idx) => {\n  const kw = kws[idx].json.keyword;\n  const dom = kws[idx].json.target_domain;\n  const res = it.json.organic_results || [];\n  const found = res.findIndex(r => String(r.link || '').includes(dom));\n  const rank = found >= 0 ? found + 1 : 100;\n  const prev = sd.ranks[kw] ?? rank;\n  sd.ranks[kw] = rank;\n  return { json: { keyword: kw, rank, prev_rank: prev, delta: prev - rank, dropped_hard: (rank - prev) > 3, date: new Date().toISOString().slice(0,10) } };\n});"
+      },
+      "id": "83aaa277-e165-5020-8220-99d0c3a0500f",
+      "name": "Compute Rank Delta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "RankTracker",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $json.date }}",
+            "Keyword": "={{ $json.keyword }}",
+            "Rank": "={{ $json.rank }}",
+            "Prev Rank": "={{ $json.prev_rank }}",
+            "Delta": "={{ $json.delta }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "9c25ea56-497f-542f-b9db-a58b4e4c257c",
+      "name": "Log Rank to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1140,
+        440
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GSHEETS_CRED_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "590357dc-d028-5950-a046-d67ea3e4a3f1",
+              "leftValue": "={{ $('Compute Rank Delta').item.json.dropped_hard }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5ba65aca-b884-5295-bfa1-9c5c098df268",
+      "name": "Dropped >3 Spots?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1380,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000GROWTH1",
+          "mode": "id"
+        },
+        "text": "=:small_red_triangle_down: *SERP Drop Alert:* `{{ $('Compute Rank Delta').item.json.keyword }}` moved #{{ $('Compute Rank Delta').item.json.prev_rank }} \u2192 #{{ $('Compute Rank Delta').item.json.rank }}",
+        "otherOptions": {}
+      },
+      "id": "45f40550-a672-5999-a11d-b50cf0be7982",
+      "name": "Alert SEO Drop",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1620,
+        340
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e53d6aa3-fb44-5f9b-bc3f-d21e56cb730f",
+              "name": "status",
+              "value": "rank_ok",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ff95e2b3-9f57-5660-a593-a46db603cf05",
+      "name": "Rank Stable or Up",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1620,
+        560
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Weekly Monday 06:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Keyword List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keyword List": {
+      "main": [
+        [
+          {
+            "node": "Query SERP API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query SERP API": {
+      "main": [
+        [
+          {
+            "node": "Compute Rank Delta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Rank Delta": {
+      "main": [
+        [
+          {
+            "node": "Log Rank to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Rank to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Dropped >3 Spots?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dropped >3 Spots?": {
+      "main": [
+        [
+          {
+            "node": "Alert SEO Drop",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rank Stable or Up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "e6fe8e32-8aa0-5997-a984-4052032055c4",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "3d5b4d4a-a3b5-5183-820d-0e22aa0b12d5",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "459028b4-a5a2-504c-b683-6930e3356283",
+      "name": "growth-ops"
+    }
+  ]
+}

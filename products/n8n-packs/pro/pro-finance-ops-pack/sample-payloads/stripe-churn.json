@@ -1,0 +1,24 @@
+{
+  "type": "customer.subscription.deleted",
+  "data": {
+    "object": {
+      "customer": "cus_demo_99",
+      "start_date": 1750000000,
+      "metadata": {
+        "email": "former@example.com"
+      },
+      "items": {
+        "data": [
+          {
+            "price": {
+              "unit_amount": 4900
+            }
+          }
+        ]
+      },
+      "cancellation_details": {
+        "reason": "too_expensive"
+      }
+    }
+  }
+}

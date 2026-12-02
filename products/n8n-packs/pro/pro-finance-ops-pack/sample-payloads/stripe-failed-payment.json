@@ -1,0 +1,11 @@
+{
+  "type": "invoice.payment_failed",
+  "data": {
+    "object": {
+      "customer_email": "client@example.com",
+      "amount_due": 9900,
+      "attempt_count": 3,
+      "hosted_invoice_url": "https://billing.example.com/inv/99"
+    }
+  }
+}

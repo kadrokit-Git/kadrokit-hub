@@ -1,0 +1,301 @@
+{
+  "schema_version": "kadrokit.notion.blueprint.v1",
+  "system_slug": "freelance-agency-os",
+  "name": "Freelance & Agency Client Portal OS",
+  "editions": {
+    "free_lite_url": "https://kadrokit.gumroad.com/l/freelance-portal-lite",
+    "pro_url": "https://kadrokit.gumroad.com/l/freelance-agency-os",
+    "pro_price": "$24"
+  },
+  "companion_tools": {
+    "web_calculator": "https://kadrokit.pages.dev/tools/freelance-rate-calculator",
+    "excel_workbook": "products/spreadsheets/KadroKit-Freelance-Finance-Tax-OS.xlsx"
+  },
+  "embedded_widgets": [
+    {
+      "slug": "progress",
+      "title": "Q4 Billable Target",
+      "url": "https://kadrokit.pages.dev/widgets/progress?theme=dark&accent=22D3EE&title=Q4%20Billable%20Target&embed=1"
+    },
+    {
+      "slug": "pomodoro",
+      "title": "Deep Work Sprint",
+      "url": "https://kadrokit.pages.dev/widgets/pomodoro?theme=dark&accent=22D3EE&title=Deep%20Work%20Sprint&embed=1"
+    },
+    {
+      "slug": "world-clock",
+      "title": "Client Timezones",
+      "url": "https://kadrokit.pages.dev/widgets/world-clock?theme=dark&accent=22D3EE&title=Client%20Timezones&embed=1"
+    }
+  ],
+  "dashboard_callouts": [
+    {
+      "icon": "rocket",
+      "title": "Client Delivery Command",
+      "body": "Share each Client Portal view with read-only permissions; internal rate & tax columns stay private in Finance."
+    },
+    {
+      "icon": "calculator",
+      "title": "Rate & Tax Cushion Check",
+      "body": "Recalculate retainer floors anytime at https://kadrokit.pages.dev/tools/freelance-rate-calculator."
+    }
+  ],
+  "databases": {
+    "clients": {
+      "title": "Clients & Retainers",
+      "properties": {
+        "Client Name": {
+          "type": "title"
+        },
+        "Status": {
+          "type": "status",
+          "options": [
+            "Lead",
+            "Onboarding",
+            "Active",
+            "Paused",
+            "Completed"
+          ]
+        },
+        "Engagement": {
+          "type": "select",
+          "options": [
+            "Monthly Retainer",
+            "Fixed Sprint",
+            "Advisory"
+          ]
+        },
+        "Monthly Value": {
+          "type": "number",
+          "format": "dollar"
+        },
+        "Renewal Date": {
+          "type": "date"
+        },
+        "Portal URL": {
+          "type": "url"
+        },
+        "W-9 Signed": {
+          "type": "checkbox"
+        },
+        "Primary Contact": {
+          "type": "rich_text"
+        }
+      },
+      "rows": [
+        {
+          "Client Name": "Northstar Labs",
+          "Status": "Active",
+          "Engagement": "Monthly Retainer",
+          "Monthly Value": 4800,
+          "Renewal Date": "2027-01-01",
+          "Portal URL": "https://notion.so/northstar-portal",
+          "W-9 Signed": true,
+          "Primary Contact": "ops@example.com"
+        },
+        {
+          "Client Name": "Veloce SaaS",
+          "Status": "Active",
+          "Engagement": "Fixed Sprint",
+          "Monthly Value": 3600,
+          "Renewal Date": "2026-12-20",
+          "Portal URL": "https://notion.so/veloce-portal",
+          "W-9 Signed": true,
+          "Primary Contact": "founder@example.com"
+        },
+        {
+          "Client Name": "Apex Commerce",
+          "Status": "Onboarding",
+          "Engagement": "Advisory",
+          "Monthly Value": 2900,
+          "Renewal Date": "2027-02-01",
+          "Portal URL": "https://notion.so/apex-portal",
+          "W-9 Signed": true,
+          "Primary Contact": "growth@example.com"
+        },
+        {
+          "Client Name": "Kestrel Media",
+          "Status": "Lead",
+          "Engagement": "Monthly Retainer",
+          "Monthly Value": 3000,
+          "Renewal Date": "2026-12-15",
+          "Portal URL": "https://notion.so/kestrel-portal",
+          "W-9 Signed": false,
+          "Primary Contact": "hello@example.com"
+        },
+        {
+          "Client Name": "Lumen AI",
+          "Status": "Completed",
+          "Engagement": "Fixed Sprint",
+          "Monthly Value": 6400,
+          "Renewal Date": "2026-11-30",
+          "Portal URL": "https://notion.so/lumen-portal",
+          "W-9 Signed": true,
+          "Primary Contact": "product@example.com"
+        }
+      ]
+    },
+    "deliverables": {
+      "title": "Deliverables & Sprints",
+      "properties": {
+        "Deliverable": {
+          "type": "title"
+        },
+        "Client": {
+          "type": "rich_text"
+        },
+        "Status": {
+          "type": "status",
+          "options": [
+            "Backlog",
+            "In Progress",
+            "Client Review",
+            "Approved"
+          ]
+        },
+        "Priority": {
+          "type": "select",
+          "options": [
+            "High",
+            "Medium",
+            "Low"
+          ]
+        },
+        "Due Date": {
+          "type": "date"
+        },
+        "Hours Logged": {
+          "type": "number",
+          "format": "number"
+        },
+        "Billable": {
+          "type": "checkbox"
+        },
+        "Staging Link": {
+          "type": "url"
+        }
+      },
+      "rows": [
+        {
+          "Deliverable": "HubSpot-to-Notion Lead Sync",
+          "Client": "Northstar Labs",
+          "Status": "Client Review",
+          "Priority": "High",
+          "Due Date": "2026-12-08",
+          "Hours Logged": 12.5,
+          "Billable": true,
+          "Staging Link": "https://kadrokit.pages.dev"
+        },
+        {
+          "Deliverable": "Onboarding Checklist SOP",
+          "Client": "Apex Commerce",
+          "Status": "In Progress",
+          "Priority": "Medium",
+          "Due Date": "2026-12-11",
+          "Hours Logged": 6.0,
+          "Billable": true,
+          "Staging Link": "https://kadrokit.pages.dev/tools/markdown-to-notion"
+        },
+        {
+          "Deliverable": "Stripe Dunning Webhook QA",
+          "Client": "Veloce SaaS",
+          "Status": "Approved",
+          "Priority": "High",
+          "Due Date": "2026-12-04",
+          "Hours Logged": 9.0,
+          "Billable": true,
+          "Staging Link": "https://kadrokit.pages.dev/tools/n8n-webhook-inspector"
+        },
+        {
+          "Deliverable": "Q1 Scope Proposal Draft",
+          "Client": "Kestrel Media",
+          "Status": "Backlog",
+          "Priority": "Medium",
+          "Due Date": "2026-12-14",
+          "Hours Logged": 2.0,
+          "Billable": false,
+          "Staging Link": "https://kadrokit.pages.dev"
+        }
+      ]
+    },
+    "invoices": {
+      "title": "Invoices & Tax Reserve",
+      "properties": {
+        "Invoice #": {
+          "type": "title"
+        },
+        "Client": {
+          "type": "rich_text"
+        },
+        "Status": {
+          "type": "select",
+          "options": [
+            "Draft",
+            "Sent",
+            "Paid",
+            "Overdue"
+          ]
+        },
+        "Amount": {
+          "type": "number",
+          "format": "dollar"
+        },
+        "Due Date": {
+          "type": "date"
+        },
+        "Tax Reserve 28%": {
+          "type": "number",
+          "format": "dollar"
+        },
+        "Paid": {
+          "type": "checkbox"
+        },
+        "Receipt URL": {
+          "type": "url"
+        }
+      },
+      "rows": [
+        {
+          "Invoice #": "INV-1005",
+          "Client": "Northstar Labs",
+          "Status": "Paid",
+          "Amount": 4800,
+          "Due Date": "2026-11-15",
+          "Tax Reserve 28%": 1344,
+          "Paid": true,
+          "Receipt URL": "https://stripe.com"
+        },
+        {
+          "Invoice #": "INV-1006",
+          "Client": "Lumen AI",
+          "Status": "Paid",
+          "Amount": 6400,
+          "Due Date": "2026-11-25",
+          "Tax Reserve 28%": 1792,
+          "Paid": true,
+          "Receipt URL": "https://stripe.com"
+        },
+        {
+          "Invoice #": "INV-1007",
+          "Client": "Kestrel Media",
+          "Status": "Sent",
+          "Amount": 3000,
+          "Due Date": "2026-12-15",
+          "Tax Reserve 28%": 840,
+          "Paid": false,
+          "Receipt URL": "https://stripe.com"
+        },
+        {
+          "Invoice #": "INV-1008",
+          "Client": "Brightline Ops",
+          "Status": "Paid",
+          "Amount": 4200,
+          "Due Date": "2026-12-01",
+          "Tax Reserve 28%": 1176,
+          "Paid": true,
+          "Receipt URL": "https://stripe.com"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "invoice.paid",
+  "data": {
+    "object": {
+      "id": "in_123456",
+      "customer_email": "buyer@example.com",
+      "currency": "usd",
+      "amount_paid": 29000
+    }
+  }
+}

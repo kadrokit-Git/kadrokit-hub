@@ -1,0 +1,169 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { TOOLS } from '../../data/catalog';
+
+const tool = TOOLS.find((t) => t.slug === 'ecommerce-margin-calculator')!;
+---
+<ToolLayout tool={tool}>
+  <div class="grid gap-6 lg:grid-cols-12">
+    <!-- Inputs -->
+    <div class="lg:col-span-5 kk-card p-5 space-y-4">
+      <h2 class="text-sm font-semibold text-[#F8FAFC]">SKU Cost &amp; Ad Inputs</h2>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="ec-price" class="block text-xs font-mono text-[#94A3B8] mb-1">Selling Price ($)</label>
+          <input id="ec-price" type="number" value="68" min="0.01" step="0.5" class="kk-input font-mono" />
+        </div>
+        <div>
+          <label for="ec-cogs" class="block text-xs font-mono text-[#94A3B8] mb-1">Unit Factory Cost ($)</label>
+          <input id="ec-cogs" type="number" value="16.50" min="0" step="0.25" class="kk-input font-mono" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="ec-freight" class="block text-xs font-mono text-[#94A3B8] mb-1">Inbound Freight/Duty ($)</label>
+          <input id="ec-freight" type="number" value="3.20" min="0" step="0.1" class="kk-input font-mono" />
+        </div>
+        <div>
+          <label for="ec-pack" class="block text-xs font-mono text-[#94A3B8] mb-1">3PL &amp; Packaging ($)</label>
+          <input id="ec-pack" type="number" value="4.50" min="0" step="0.1" class="kk-input font-mono" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="ec-ship" class="block text-xs font-mono text-[#94A3B8] mb-1">Outbound Shipping ($)</label>
+          <input id="ec-ship" type="number" value="5.50" min="0" step="0.25" class="kk-input font-mono" />
+        </div>
+        <div>
+          <label for="ec-fee-pct" class="block text-xs font-mono text-[#94A3B8] mb-1">Payment Fee (%)</label>
+          <input id="ec-fee-pct" type="number" value="2.9" min="0" max="30" step="0.1" class="kk-input font-mono" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="ec-fee-fix" class="block text-xs font-mono text-[#94A3B8] mb-1">Fixed Gateway Fee ($)</label>
+          <input id="ec-fee-fix" type="number" value="0.30" min="0" step="0.05" class="kk-input font-mono" />
+        </div>
+        <div>
+          <label for="ec-cpa" class="block text-xs font-mono text-[#94A3B8] mb-1">Target Ad CPA ($)</label>
+          <input id="ec-cpa" type="number" value="18.00" min="0" step="0.5" class="kk-input font-mono" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Outputs -->
+    <div class="lg:col-span-7 kk-card p-5 space-y-5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-[#F8FAFC]">Contribution Margin &amp; Break-Even ROAS</h2>
+        <button id="ec-copy-btn" type="button" class="kk-btn-primary text-xs py-1.5 px-3">Copy SKU Sheet</button>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div class="rounded-lg bg-[#1E293B] p-4 border border-[#22D3EE]/30">
+          <div class="text-[11px] font-mono text-[#94A3B8]">Break-Even ROAS</div>
+          <div id="ec-out-roas" class="mt-1 font-mono text-2xl font-bold text-[#22D3EE]">0.00x</div>
+        </div>
+        <div class="rounded-lg bg-[#1E293B] p-4 border border-[#34D399]/30">
+          <div class="text-[11px] font-mono text-[#94A3B8]">Pre-Ad Margin</div>
+          <div id="ec-out-margin" class="mt-1 font-mono text-2xl font-bold text-[#34D399]">0.0%</div>
+        </div>
+        <div class="rounded-lg bg-[#1E293B] p-4 border border-slate-400/15">
+          <div class="text-[11px] font-mono text-[#94A3B8]">Net Profit (After Ads)</div>
+          <div id="ec-out-net" class="mt-1 font-mono text-2xl font-bold text-[#F8FAFC]">$0.00</div>
+        </div>
+      </div>
+
+      <div class="rounded-lg bg-[#020617] border border-slate-400/15 p-4 text-xs font-mono space-y-2 text-[#94A3B8]">
+        <div class="flex justify-between">
+          <span>Total Landed + Fulfillment Cost:</span>
+          <span id="ec-out-landed" class="text-[#F8FAFC] font-semibold">$0.00</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Payment Processing Fee:</span>
+          <span id="ec-out-fees" class="text-[#F8FAFC] font-semibold">$0.00</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Max Allowable CPA (Break-Even):</span>
+          <span id="ec-out-maxcpa" class="text-[#22D3EE] font-semibold">$0.00</span>
+        </div>
+        <div class="flex justify-between">
+          <span>ROAS at Target CPA:</span>
+          <span id="ec-out-targetroas" class="text-[#34D399] font-semibold">0.00x</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var ids = ['ec-price', 'ec-cogs', 'ec-freight', 'ec-pack', 'ec-ship', 'ec-fee-pct', 'ec-fee-fix', 'ec-cpa'];
+      var els = {};
+      ids.forEach(function (id) { els[id] = document.getElementById(id); });
+
+      var outRoas = document.getElementById('ec-out-roas');
+      var outMargin = document.getElementById('ec-out-margin');
+      var outNet = document.getElementById('ec-out-net');
+      var outLanded = document.getElementById('ec-out-landed');
+      var outFees = document.getElementById('ec-out-fees');
+      var outMaxCpa = document.getElementById('ec-out-maxcpa');
+      var outTargetRoas = document.getElementById('ec-out-targetroas');
+      var copyBtn = document.getElementById('ec-copy-btn');
+
+      var latestSummary = '';
+
+      function money(v) { return '$' + v.toFixed(2); }
+
+      function calc() {
+        var price = Math.max(0.01, parseFloat(els['ec-price'].value) || 0.01);
+        var cogs = Math.max(0, parseFloat(els['ec-cogs'].value) || 0);
+        var freight = Math.max(0, parseFloat(els['ec-freight'].value) || 0);
+        var pack = Math.max(0, parseFloat(els['ec-pack'].value) || 0);
+        var ship = Math.max(0, parseFloat(els['ec-ship'].value) || 0);
+        var feePct = Math.max(0, (parseFloat(els['ec-fee-pct'].value) || 0) / 100);
+        var feeFix = Math.max(0, parseFloat(els['ec-fee-fix'].value) || 0);
+        var cpa = Math.max(0, parseFloat(els['ec-cpa'].value) || 0);
+
+        var landed = cogs + freight + pack + ship;
+        var gatewayFee = price * feePct + feeFix;
+        var preAdProfit = price - landed - gatewayFee;
+        var preAdMargin = preAdProfit / price;
+        var breakEvenRoas = preAdProfit > 0 ? price / preAdProfit : Infinity;
+        var netAfterAds = preAdProfit - cpa;
+        var targetRoas = cpa > 0 ? price / cpa : Infinity;
+
+        outRoas.textContent = isFinite(breakEvenRoas) ? breakEvenRoas.toFixed(2) + 'x' : 'Unprofitable';
+        outMargin.textContent = (preAdMargin * 100).toFixed(1) + '%';
+        outNet.textContent = (netAfterAds < 0 ? '-$' + Math.abs(netAfterAds).toFixed(2) : money(netAfterAds));
+        outNet.className = 'mt-1 font-mono text-2xl font-bold ' + (netAfterAds >= 0 ? 'text-[#34D399]' : 'text-rose-400');
+
+        outLanded.textContent = money(landed);
+        outFees.textContent = money(gatewayFee);
+        outMaxCpa.textContent = money(Math.max(0, preAdProfit));
+        outTargetRoas.textContent = isFinite(targetRoas) ? targetRoas.toFixed(2) + 'x' : 'N/A';
+
+        latestSummary =
+          'KadroKit SKU Margin Summary\n' +
+          '- Selling Price: ' + money(price) + '\n' +
+          '- Landed + Fulfillment Cost: ' + money(landed) + '\n' +
+          '- Payment Fees: ' + money(gatewayFee) + '\n' +
+          '- Pre-Ad Contribution Profit: ' + money(preAdProfit) + ' (' + (preAdMargin * 100).toFixed(1) + '%)\n' +
+          '- Break-Even ROAS: ' + outRoas.textContent + '\n' +
+          '- Net Profit After $' + cpa.toFixed(2) + ' Ad CPA: ' + outNet.textContent;
+      }
+
+      ids.forEach(function (id) { els[id].addEventListener('input', calc); });
+      copyBtn.addEventListener('click', function () {
+        navigator.clipboard.writeText(latestSummary).then(function () {
+          copyBtn.textContent = 'Copied!';
+          setTimeout(function () { copyBtn.textContent = 'Copy SKU Sheet'; }, 1500);
+        });
+      });
+
+      calc();
+    })();
+  </script>
+</ToolLayout>

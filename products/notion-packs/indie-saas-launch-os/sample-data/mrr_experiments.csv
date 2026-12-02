@@ -1,0 +1,5 @@
+Experiment,Result,MRR Impact,Lift %,Start Date,Verified,Hypothesis
+Annual Plan 2-Months-Free Default Toggle,Win,640,0.18,2026-11-10,True,Anchoring annual savings lifts upfront cash
+Free Micro-Tool Lead Magnet Funnel,Win,920,0.24,2026-11-18,True,Calculator users convert 3x higher than cold blog readers
+14-Day vs 7-Day Reverse Trial,Running,0,0.0,2026-12-01,False,Shorter window increases activation urgency
+Exit-Intent 15% Coupon Modal,Loss,-120,-0.04,2026-11-01,True,Discounting trained users to wait

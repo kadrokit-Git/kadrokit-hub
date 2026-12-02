@@ -1,0 +1,225 @@
+{
+  "name": "KadroKit Growth Ops 04 \u2014 Blog Post to Multi-Channel Social Pack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Growth Ops #04: Content Repurposing Engine\n\nAccepts a new article URL + markdown body via webhook, generates a LinkedIn post, X thread hook, and newsletter blurb, and saves drafts to Notion.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "923fbacf-0c99-58db-9f28-23f69d7e51d8",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kadrokit-repurpose-post",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "7a47c48e-fdb1-544a-8f86-6fe1adf2aa43",
+      "name": "New Article Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        180,
+        440
+      ],
+      "webhookId": "2e9954a0-7894-5b66-bed3-bf29fa067189"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: \"Return JSON: {\\\"linkedin_post\\\": string, \\\"x_hook\\\": string, \\\"newsletter_blurb\\\": string}.\" }, { role: 'user', content: `Title: ${$json.body.title}\\nURL: ${$json.body.url}\\nContent: ${String($json.body.content || '').slice(0, 6000)}` }] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "292a1ebd-df83-59f4-b8dc-c99499773c9e",
+      "name": "Generate Social Variants",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        440
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CRED_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const src = $('New Article Webhook').first().json.body;\nconst ai = JSON.parse($input.first().json.choices?.[0]?.message?.content || '{}');\nreturn [{ json: { title: src.title || 'New Post', url: src.url || 'https://kadrokit.pages.dev', linkedin_post: ai.linkedin_post || '', x_hook: ai.x_hook || '', newsletter_blurb: ai.newsletter_blurb || '' } }];"
+      },
+      "id": "d833661b-44f9-575d-ab22-6da8f9603da1",
+      "name": "Unpack Drafts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DATABASE_ID",
+          "mode": "id"
+        },
+        "title": "={{ `Social Pack: ${$json.title}` }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Status|select",
+              "selectValue": "Ready for Review"
+            },
+            {
+              "key": "Source URL|url",
+              "urlValue": "={{ $json.url }}"
+            }
+          ]
+        },
+        "blockUi": {
+          "blockValues": [
+            {
+              "type": "paragraph",
+              "textContent": "={{ `LINKEDIN:\\n${$json.linkedin_post}\\n\\nX HOOK:\\n${$json.x_hook}\\n\\nNEWSLETTER:\\n${$json.newsletter_blurb}` }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "17d78ced-0511-51e3-a296-47f879d568cd",
+      "name": "Save Drafts to Content DB",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        440
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "REPLACE_WITH_NOTION_CRED_ID",
+          "name": "Notion Integration"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000GROWTH1",
+          "mode": "id"
+        },
+        "text": "=:sparkles: Social repurposing drafts ready in Notion for *{{ $('Unpack Drafts').first().json.title }}*.",
+        "otherOptions": {}
+      },
+      "id": "064b92aa-c5d4-583d-87f5-7bc13ffc8b64",
+      "name": "Notify Content Team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        440
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "New Article Webhook": {
+      "main": [
+        [
+          {
+            "node": "Generate Social Variants",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Social Variants": {
+      "main": [
+        [
+          {
+            "node": "Unpack Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unpack Drafts": {
+      "main": [
+        [
+          {
+            "node": "Save Drafts to Content DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Drafts to Content DB": {
+      "main": [
+        [
+          {
+            "node": "Notify Content Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "cd792880-1874-593d-90e6-8b7520e81072",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "7a6394c6-cede-5d84-a351-9a7d9a18eb6e",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "459028b4-a5a2-504c-b683-6930e3356283",
+      "name": "growth-ops"
+    }
+  ]
+}

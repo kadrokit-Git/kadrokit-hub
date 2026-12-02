@@ -1,0 +1,15 @@
+{
+  "payload": {
+    "name": "Marcus Chen",
+    "email": "marcus@cloudscale.dev",
+    "scheduled_event": {
+      "start_time": "2026-12-08T16:00:00Z"
+    },
+    "questions_and_answers": [
+      {
+        "question": "Main bottleneck?",
+        "answer": "Manual CRM updates after demos"
+      }
+    ]
+  }
+}

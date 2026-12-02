@@ -1,0 +1,328 @@
+{
+  "name": "KadroKit Sales Ops 01 \u2014 Inbound Lead Enrichment & CRM Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sales Ops #01: Inbound Lead Enrichment & CRM Routing\n\n1. Connect Webhook to your website lead form.\n2. Attach OpenAI, Notion (or CRM), and Slack credentials.\n3. Free personal email domains (gmail/yahoo) are automatically routed to self-serve nurture.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "3a02a050-8321-5e7c-9dce-55f3b1fe105d",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kadrokit-sales-lead-enrich",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "e0084dcf-c1c2-5324-8dac-416fa4313d54",
+      "name": "Lead Form Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        180,
+        440
+      ],
+      "webhookId": "7750a369-dcda-570c-8d2b-a30d3ed2eeff"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nconst email = String(b.email || '').toLowerCase().trim();\nconst domain = email.includes('@') ? email.split('@')[1] : '';\nconst freeDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com'];\nreturn [{ json: { name: b.name || 'Lead', email, domain, is_corporate: Boolean(domain && !freeDomains.includes(domain)), company: b.company || domain || 'Unknown', team_size: Number(b.team_size || 1), notes: b.notes || '' } }];"
+      },
+      "id": "9f7199f2-19d1-5e97-9011-9ef8dfc51adf",
+      "name": "Extract Domain & Clean",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: \"Return JSON: {\\\"icp_score\\\": number, \\\"segment\\\": \\\"Enterprise\\\"|\\\"Mid-Market\\\"|\\\"SMB\\\", \\\"qualified\\\": boolean, \\\"pitch_angle\\\": string}.\" }, { role: 'user', content: `Company: ${$json.company}, Domain: ${$json.domain}, Team: ${$json.team_size}, Notes: ${$json.notes}` }] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "8681d469-20b7-56e1-a304-3597c87ccd3b",
+      "name": "AI ICP Fit Scorer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        440
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CRED_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $('Extract Domain & Clean').first().json;\nconst ai = JSON.parse($input.first().json.choices?.[0]?.message?.content || '{}');\nreturn [{ json: { ...lead, icp_score: Number(ai.icp_score || 50), segment: ai.segment || 'SMB', qualified: Boolean(ai.qualified), pitch_angle: ai.pitch_angle || 'Standard demo' } }];"
+      },
+      "id": "acc3d050-010e-5450-b6ec-c2d46507f393",
+      "name": "Merge Enrichment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DATABASE_ID",
+          "mode": "id"
+        },
+        "title": "={{ `${$json.company} \u2014 ${$json.name}` }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Status|select",
+              "selectValue": "New"
+            },
+            {
+              "key": "Segment|select",
+              "selectValue": "={{ $json.segment }}"
+            },
+            {
+              "key": "ICP Score|number",
+              "numberValue": "={{ $json.icp_score }}"
+            }
+          ]
+        },
+        "blockUi": {
+          "blockValues": [
+            {
+              "type": "paragraph",
+              "textContent": "={{ `Email: ${$json.email}\\nPitch: ${$json.pitch_angle}` }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4d52965d-2405-5aff-a391-32e5b95f843d",
+      "name": "Upsert Notion Lead CRM",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1160,
+        440
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "REPLACE_WITH_NOTION_CRED_ID",
+          "name": "Notion Integration"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "fa08b923-1b2d-5b29-874b-0be44633df5a",
+              "leftValue": "={{ $('Merge Enrichment').first().json.qualified }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ba06380b-39a3-5548-8a02-e28656f980a1",
+      "name": "Is Qualified ICP?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1400,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000SALES01",
+          "mode": "id"
+        },
+        "text": "=:dart: *Qualified Lead ({{ $('Merge Enrichment').first().json.icp_score }}/100)* \u2014 *{{ $('Merge Enrichment').first().json.company }}*\nContact: {{ $('Merge Enrichment').first().json.name }} ({{ $('Merge Enrichment').first().json.email }})\nAngle: {{ $('Merge Enrichment').first().json.pitch_angle }}",
+        "otherOptions": {}
+      },
+      "id": "eb3e3ec5-e590-5ea7-9fa8-74232655501c",
+      "name": "Alert AE Channel",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1640,
+        320
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "kadrokit.hq@gmail.com",
+        "toEmail": "={{ $('Merge Enrichment').first().json.email }}",
+        "subject": "Getting started with our toolkit",
+        "emailFormat": "text",
+        "text": "={{ `Hi ${$('Merge Enrichment').first().json.name},\\n\\nHere is our self-serve quickstart guide while you evaluate fit.` }}",
+        "options": {}
+      },
+      "id": "ce20a984-303f-5346-8d6d-393520e4ff96",
+      "name": "Send Self-Serve Resources",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1640,
+        560
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CRED_ID",
+          "name": "SMTP Account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Lead Form Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract Domain & Clean",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Domain & Clean": {
+      "main": [
+        [
+          {
+            "node": "AI ICP Fit Scorer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI ICP Fit Scorer": {
+      "main": [
+        [
+          {
+            "node": "Merge Enrichment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Enrichment": {
+      "main": [
+        [
+          {
+            "node": "Upsert Notion Lead CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Notion Lead CRM": {
+      "main": [
+        [
+          {
+            "node": "Is Qualified ICP?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Qualified ICP?": {
+      "main": [
+        [
+          {
+            "node": "Alert AE Channel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Self-Serve Resources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "6ed7ab53-3847-5a88-8da9-d8c094528935",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "8a9575ef-8fa0-555a-9ea6-1f1fcc1bfada",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "da3ba01e-177e-5d19-bc0c-647e3624130b",
+      "name": "sales-ops"
+    }
+  ]
+}

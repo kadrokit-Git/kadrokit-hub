@@ -1,0 +1,93 @@
+---
+import WidgetLayout from '../../layouts/WidgetLayout.astro';
+import { WIDGETS } from '../../data/catalog';
+
+const widget = WIDGETS.find((w) => w.slug === 'countdown')!;
+---
+<WidgetLayout widget={widget}>
+  <div id="countdown-widget" class="space-y-4">
+    <div class="grid grid-cols-4 gap-2 text-center">
+      <div class="widget-elevated rounded-lg py-3 px-1">
+        <div id="cd-days" class="font-mono text-2xl font-bold widget-accent-text">00</div>
+        <div class="text-[10px] font-mono widget-muted uppercase mt-0.5">Days</div>
+      </div>
+      <div class="widget-elevated rounded-lg py-3 px-1">
+        <div id="cd-hours" class="font-mono text-2xl font-bold">00</div>
+        <div class="text-[10px] font-mono widget-muted uppercase mt-0.5">Hours</div>
+      </div>
+      <div class="widget-elevated rounded-lg py-3 px-1">
+        <div id="cd-mins" class="font-mono text-2xl font-bold">00</div>
+        <div class="text-[10px] font-mono widget-muted uppercase mt-0.5">Mins</div>
+      </div>
+      <div class="widget-elevated rounded-lg py-3 px-1">
+        <div id="cd-secs" class="font-mono text-2xl font-bold">00</div>
+        <div class="text-[10px] font-mono widget-muted uppercase mt-0.5">Secs</div>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 text-[11px] font-mono">
+      <span id="cd-status" class="widget-muted">Target: 2026-12-31</span>
+      <input
+        id="cd-date-input"
+        type="date"
+        aria-label="Change countdown target date"
+        class="rounded px-2 py-1 text-[11px] font-mono widget-elevated"
+      />
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var dateParam = params.get('date') || params.get('target') || '2026-12-31';
+      if (!/^\d{4}-\d{2}-\d{2}/.test(dateParam)) dateParam = '2026-12-31';
+      var isoStr = dateParam.length === 10 ? dateParam + 'T23:59:59' : dateParam;
+      var targetMs = new Date(isoStr).getTime();
+      if (isNaN(targetMs)) targetMs = new Date('2026-12-31T23:59:59').getTime();
+
+      var daysEl = document.getElementById('cd-days');
+      var hoursEl = document.getElementById('cd-hours');
+      var minsEl = document.getElementById('cd-mins');
+      var secsEl = document.getElementById('cd-secs');
+      var statusEl = document.getElementById('cd-status');
+      var dateInput = document.getElementById('cd-date-input');
+
+      dateInput.value = dateParam.slice(0, 10);
+
+      function render() {
+        var diff = targetMs - Date.now();
+        if (diff <= 0) {
+          daysEl.textContent = '00';
+          hoursEl.textContent = '00';
+          minsEl.textContent = '00';
+          secsEl.textContent = '00';
+          statusEl.textContent = 'Milestone Reached ✓';
+          statusEl.style.color = '#34D399';
+          return;
+        }
+        var totalSecs = Math.floor(diff / 1000);
+        var d = Math.floor(totalSecs / 86400);
+        var h = Math.floor((totalSecs % 86400) / 3600);
+        var m = Math.floor((totalSecs % 3600) / 60);
+        var s = totalSecs % 60;
+
+        daysEl.textContent = String(d).padStart(2, '0');
+        hoursEl.textContent = String(h).padStart(2, '0');
+        minsEl.textContent = String(m).padStart(2, '0');
+        secsEl.textContent = String(s).padStart(2, '0');
+        statusEl.textContent = 'Target: ' + new Date(targetMs).toISOString().slice(0, 10);
+        statusEl.style.color = '';
+      }
+
+      dateInput.addEventListener('change', function () {
+        if (dateInput.value) {
+          targetMs = new Date(dateInput.value + 'T23:59:59').getTime();
+          render();
+        }
+      });
+
+      render();
+      setInterval(render, 1000);
+    })();
+  </script>
+</WidgetLayout>

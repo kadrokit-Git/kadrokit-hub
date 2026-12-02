@@ -1,0 +1,213 @@
+{
+  "name": "KadroKit Growth Ops 06 \u2014 Weekly Growth Experiment Scorecard",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Growth Ops #06: Growth Experiment Scorecard\n\nRuns every Monday at 09:00 UTC. Reads Notion Experiments DB, computes win rate & average lift, asks AI for the next test priority, and posts to `#growth`.",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "96faef3e-f622-5177-baad-ad22a441e8dd",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "dd1f3f50-9ee1-549a-ba96-e4b9554a0ba4",
+      "name": "Monday 09:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_EXPERIMENTS_DB_ID",
+          "mode": "id"
+        },
+        "limit": 50,
+        "options": {}
+      },
+      "id": "bcb16234-87ae-59ee-b53d-1b7612361934",
+      "name": "Fetch Experiments (Notion)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        440
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "REPLACE_WITH_NOTION_CRED_ID",
+          "name": "Notion Integration"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all();\nlet wins = 0, completed = 0, liftSum = 0;\nfor (const r of rows) {\n  const res = r.json.property_result || '';\n  if (res === 'Win' || res === 'Loss') {\n    completed += 1;\n    if (res === 'Win') wins += 1;\n    liftSum += Number(r.json.property_lift_pct || 0);\n  }\n}\nconst winRate = completed ? Math.round((wins / completed) * 100) : 0;\nconst avgLift = completed ? (liftSum / completed).toFixed(1) : '0.0';\nreturn [{ json: { total: rows.length, completed, wins, win_rate_pct: winRate, avg_lift_pct: avgLift } }];"
+      },
+      "id": "8f3533a0-43a0-5bfa-a618-7c5a5266eef5",
+      "name": "Compute Win Rate & Avg Lift",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: \"Give 1 concrete high-leverage growth test recommendation based on scorecard metrics. Return JSON: {\\\"recommendation\\\": string}.\" }, { role: 'user', content: `Completed: ${$json.completed}, Win Rate: ${$json.win_rate_pct}%, Avg Lift: ${$json.avg_lift_pct}%` }] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "b35cd4f7-7cb5-5bcd-9fd7-25df7a11dd68",
+      "name": "Recommend Next Experiment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        440
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CRED_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000GROWTH1",
+          "mode": "id"
+        },
+        "text": "=:test_tube: *Weekly Growth Experiment Scorecard*\n\u2022 Completed: {{ $('Compute Win Rate & Avg Lift').first().json.completed }} ({{ $('Compute Win Rate & Avg Lift').first().json.wins }} wins \u2014 *{{ $('Compute Win Rate & Avg Lift').first().json.win_rate_pct }}%* win rate)\n\u2022 Avg Lift: {{ $('Compute Win Rate & Avg Lift').first().json.avg_lift_pct }}%\n\u2022 Next Test Idea: {{ JSON.parse($json.choices[0].message.content).recommendation }}",
+        "otherOptions": {}
+      },
+      "id": "3ba8db4a-d582-5c1e-986a-ad9400b31c09",
+      "name": "Post Growth Scorecard",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1260,
+        440
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Monday 09:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Fetch Experiments (Notion)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Experiments (Notion)": {
+      "main": [
+        [
+          {
+            "node": "Compute Win Rate & Avg Lift",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Win Rate & Avg Lift": {
+      "main": [
+        [
+          {
+            "node": "Recommend Next Experiment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recommend Next Experiment": {
+      "main": [
+        [
+          {
+            "node": "Post Growth Scorecard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "10ad35f2-2bc9-5aa8-8d0d-1b4518dce5b3",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "c774a44c-dada-5122-8313-8e65b7b862ba",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "b8447852-46ea-5c27-8d50-c7e357401660",
+      "name": "pro"
+    },
+    {
+      "id": "459028b4-a5a2-504c-b683-6930e3356283",
+      "name": "growth-ops"
+    }
+  ]
+}

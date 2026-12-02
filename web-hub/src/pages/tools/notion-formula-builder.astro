@@ -1,0 +1,243 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { TOOLS } from '../../data/catalog';
+
+const tool = TOOLS.find((t) => t.slug === 'notion-formula-builder')!;
+---
+<ToolLayout tool={tool}>
+  <div class="grid gap-6 lg:grid-cols-12">
+    <!-- Left: Presets & Property Inputs -->
+    <div class="lg:col-span-5 kk-card p-5 space-y-4">
+      <div>
+        <label for="nf-preset" class="block text-xs font-mono text-[#94A3B8] mb-1.5">Formula 2.0 Preset</label>
+        <select id="nf-preset" class="kk-input">
+          <option value="progress">Visual Progress Bar (repeat + %)</option>
+          <option value="overdue">Overdue &amp; Priority Badge (ifs + style)</option>
+          <option value="margin">Revenue &amp; Net Margin (lets + format)</option>
+          <option value="rollup">Relation Task Completion (.filter + .length)</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="nf-prop1" class="block text-xs font-mono text-[#94A3B8] mb-1">Primary Property</label>
+          <input id="nf-prop1" type="text" value="Done" class="kk-input font-mono text-xs" />
+        </div>
+        <div>
+          <label for="nf-prop2" class="block text-xs font-mono text-[#94A3B8] mb-1">Secondary Property</label>
+          <input id="nf-prop2" type="text" value="Total" class="kk-input font-mono text-xs" />
+        </div>
+      </div>
+
+      <div>
+        <label for="nf-prop3" class="block text-xs font-mono text-[#94A3B8] mb-1">Third Property / Target</label>
+        <input id="nf-prop3" type="text" value="Due Date" class="kk-input font-mono text-xs" />
+      </div>
+
+      <div class="flex gap-2">
+        <button id="nf-apply-preset" type="button" class="kk-btn-primary flex-1 text-xs">
+          Generate Formula
+        </button>
+        <button id="nf-fix-quotes" type="button" class="kk-btn-secondary text-xs">
+          Normalize Quotes
+        </button>
+      </div>
+
+      <!-- Debugger Panel -->
+      <div class="rounded-lg bg-[#1E293B]/70 border border-slate-400/15 p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono font-semibold text-[#F8FAFC]">Syntax Debugger</span>
+          <span id="nf-status-badge" class="rounded px-2 py-0.5 text-[11px] font-mono bg-[#34D399]/15 text-[#34D399]">
+            Valid
+          </span>
+        </div>
+        <ul id="nf-diagnostics" class="space-y-1 text-xs font-mono text-[#94A3B8]"></ul>
+      </div>
+    </div>
+
+    <!-- Right: Editor & Output -->
+    <div class="lg:col-span-7 kk-card p-5 flex flex-col justify-between space-y-4">
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label for="nf-editor" class="text-xs font-mono text-[#94A3B8]">
+            Notion Formula 2.0 Expression (Editable)
+          </label>
+          <div class="flex gap-2">
+            <button id="nf-minify-btn" type="button" class="kk-btn-secondary text-xs py-1 px-2.5">
+              Single-Line
+            </button>
+            <button id="nf-copy-btn" type="button" class="kk-btn-primary text-xs py-1 px-3">
+              Copy Formula
+            </button>
+          </div>
+        </div>
+        <textarea
+          id="nf-editor"
+          rows="12"
+          spellcheck="false"
+          class="kk-input font-mono text-xs leading-relaxed text-[#22D3EE] min-h-[260px]"
+        ></textarea>
+      </div>
+
+      <div class="rounded-lg bg-[#020617] border border-slate-400/15 p-3.5 text-xs text-[#94A3B8]">
+        <span class="font-mono text-[#34D399]">Tip:</span> In Notion database settings, add a <strong>Formula</strong> property, click <em>Edit</em>, and paste the expression directly.
+      </div>
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var presetEl = document.getElementById('nf-preset');
+      var prop1El = document.getElementById('nf-prop1');
+      var prop2El = document.getElementById('nf-prop2');
+      var prop3El = document.getElementById('nf-prop3');
+      var applyBtn = document.getElementById('nf-apply-preset');
+      var fixQuotesBtn = document.getElementById('nf-fix-quotes');
+      var minifyBtn = document.getElementById('nf-minify-btn');
+      var copyBtn = document.getElementById('nf-copy-btn');
+      var editorEl = document.getElementById('nf-editor');
+      var badgeEl = document.getElementById('nf-status-badge');
+      var diagEl = document.getElementById('nf-diagnostics');
+
+      var presets = {
+        progress: function (p1, p2) {
+          return (
+            'lets(\n' +
+            '  ratio, if(prop("' + p2 + '") > 0, prop("' + p1 + '") / prop("' + p2 + '"), 0),\n' +
+            '  filled, round(min(ratio, 1) * 10),\n' +
+            '  pct, round(ratio * 100),\n' +
+            '  ("█".repeat(filled) + "░".repeat(10 - filled) + " " + pct.format() + "%")\n' +
+            '    .style("c", if(pct >= 100, "green", "blue"))\n' +
+            ')'
+          );
+        },
+        overdue: function (p1, p2, p3) {
+          return (
+            'ifs(\n' +
+            '  prop("' + p1 + '") == true, "Done".style("b", "green"),\n' +
+            '  empty(prop("' + p3 + '")), "No Date".style("b", "gray"),\n' +
+            '  dateBetween(now(), prop("' + p3 + '"), "days") > 0, "Overdue".style("b", "red"),\n' +
+            '  "On Track".style("b", "blue")\n' +
+            ')'
+          );
+        },
+        margin: function (p1, p2) {
+          return (
+            'lets(\n' +
+            '  rev, prop("' + p1 + '"),\n' +
+            '  cost, prop("' + p2 + '"),\n' +
+            '  profit, rev - cost,\n' +
+            '  margin, if(rev > 0, round((profit / rev) * 1000) / 10, 0),\n' +
+            '  ("$" + profit.format() + " (" + margin.format() + "%)")\n' +
+            '    .style("b", if(margin >= 30, "green", "yellow"))\n' +
+            ')'
+          );
+        },
+        rollup: function (p1) {
+          return (
+            'lets(\n' +
+            '  tasks, prop("' + p1 + '"),\n' +
+            '  doneCount, tasks.filter(current.prop("Status") == "Done").length(),\n' +
+            '  totalCount, tasks.length(),\n' +
+            '  if(totalCount > 0, doneCount.format() + " / " + totalCount.format() + " complete", "No tasks")\n' +
+            ')'
+          );
+        },
+      };
+
+      function lintFormula(code) {
+        var issues = [];
+        var passes = [];
+
+        if (/[\u201C\u201D\u2018\u2019]/.test(code)) {
+          issues.push('Smart/curly quotes detected — click "Normalize Quotes".');
+        } else {
+          passes.push('ASCII straight quotes OK');
+        }
+
+        var stack = [];
+        var pairs = { '(': ')', '[': ']', '{': '}' };
+        var closers = { ')': '(', ']': '[', '}': '{' };
+        var inStr = false;
+        var strChar = '';
+        var bracketErr = false;
+        for (var i = 0; i < code.length; i++) {
+          var ch = code[i];
+          if ((ch === '"' || ch === "'") && code[i - 1] !== '\\') {
+            if (!inStr) { inStr = true; strChar = ch; }
+            else if (strChar === ch) { inStr = false; }
+          } else if (!inStr) {
+            if (pairs[ch]) stack.push(ch);
+            else if (closers[ch]) {
+              if (stack.pop() !== closers[ch]) { bracketErr = true; break; }
+            }
+          }
+        }
+        if (inStr) issues.push('Unclosed string literal detected.');
+        if (bracketErr || stack.length > 0) issues.push('Unbalanced parentheses or brackets detected.');
+        else if (!inStr) passes.push('Parentheses & brackets balanced');
+
+        if (!code.trim()) issues.push('Formula expression is empty.');
+        else passes.push('Length: ' + code.length + ' chars');
+
+        diagEl.innerHTML = '';
+        if (issues.length > 0) {
+          badgeEl.textContent = issues.length + ' Issue(s)';
+          badgeEl.className = 'rounded px-2 py-0.5 text-[11px] font-mono bg-amber-500/20 text-amber-300';
+          issues.forEach(function (msg) {
+            var li = document.createElement('li');
+            li.className = 'text-amber-300';
+            li.textContent = '⚠ ' + msg;
+            diagEl.appendChild(li);
+          });
+        } else {
+          badgeEl.textContent = 'Valid Syntax';
+          badgeEl.className = 'rounded px-2 py-0.5 text-[11px] font-mono bg-[#34D399]/15 text-[#34D399]';
+        }
+        passes.forEach(function (msg) {
+          var li = document.createElement('li');
+          li.className = 'text-[#34D399]';
+          li.textContent = '✓ ' + msg;
+          diagEl.appendChild(li);
+        });
+      }
+
+      function generate() {
+        var key = presetEl.value;
+        var p1 = prop1El.value.trim() || 'Done';
+        var p2 = prop2El.value.trim() || 'Total';
+        var p3 = prop3El.value.trim() || 'Due Date';
+        if (key === 'overdue' && p1 === 'Done') {
+          p1 = 'Completed';
+        }
+        editorEl.value = presets[key](p1, p2, p3);
+        lintFormula(editorEl.value);
+      }
+
+      presetEl.addEventListener('change', generate);
+      applyBtn.addEventListener('click', generate);
+      editorEl.addEventListener('input', function () { lintFormula(editorEl.value); });
+
+      fixQuotesBtn.addEventListener('click', function () {
+        editorEl.value = editorEl.value
+          .replace(/[\u201C\u201D]/g, '"')
+          .replace(/[\u2018\u2019]/g, "'");
+        lintFormula(editorEl.value);
+      });
+
+      minifyBtn.addEventListener('click', function () {
+        editorEl.value = editorEl.value.replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+        lintFormula(editorEl.value);
+      });
+
+      copyBtn.addEventListener('click', function () {
+        navigator.clipboard.writeText(editorEl.value).then(function () {
+          copyBtn.textContent = 'Copied!';
+          setTimeout(function () { copyBtn.textContent = 'Copy Formula'; }, 1500);
+        });
+      });
+
+      generate();
+    })();
+  </script>
+</ToolLayout>
