@@ -1,0 +1,96 @@
+"""Build upload-ready Gumroad .zip bundles into products/dist/ for KadroKit Wave 1."""
+
+from __future__ import annotations
+
+import pathlib
+import zipfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+DIST = ROOT / "products" / "dist"
+ASSETS = ROOT / "assets" / "rendered"
+
+BUNDLES = [
+    {
+        "zip_name": "KadroKit-Freelance-Agency-OS-Pro.zip",
+        "sources": [
+            (ROOT / "products" / "notion-packs" / "freelance-agency-os", "notion-system"),
+            (ROOT / "products" / "spreadsheets" / "KadroKit-Freelance-Finance-Tax-OS.xlsx", "KadroKit-Freelance-Finance-Tax-OS.xlsx"),
+            (ASSETS / "gumroad-freelance-agency-os-1280x720.png", "cover-preview.png"),
+        ],
+    },
+    {
+        "zip_name": "KadroKit-Indie-SaaS-Launch-OS-Pro.zip",
+        "sources": [
+            (ROOT / "products" / "notion-packs" / "indie-saas-launch-os", "notion-system"),
+            (ROOT / "products" / "spreadsheets" / "KadroKit-SaaS-Unit-Economics-Runway-Model.xlsx", "KadroKit-SaaS-Unit-Economics-Runway-Model.xlsx"),
+            (ASSETS / "gumroad-indie-saas-launch-os-1280x720.png", "cover-preview.png"),
+        ],
+    },
+    {
+        "zip_name": "KadroKit-Job-Search-Interview-CRM-Pro.zip",
+        "sources": [
+            (ROOT / "products" / "notion-packs" / "job-search-interview-crm", "notion-system"),
+            (ASSETS / "gumroad-job-search-interview-crm-1280x720.png", "cover-preview.png"),
+        ],
+    },
+    {
+        "zip_name": "KadroKit-Ecommerce-Profit-Command-Pro.zip",
+        "sources": [
+            (ROOT / "products" / "notion-packs" / "ecommerce-profit-command", "notion-system"),
+            (ROOT / "products" / "spreadsheets" / "KadroKit-Ecommerce-COGS-Profit-Command.xlsx", "KadroKit-Ecommerce-COGS-Profit-Command.xlsx"),
+            (ASSETS / "gumroad-ecommerce-profit-command-1280x720.png", "cover-preview.png"),
+        ],
+    },
+    {
+        "zip_name": "KadroKit-n8n-Sales-Ops-Pack-Pro.zip",
+        "sources": [
+            (ROOT / "products" / "n8n-packs" / "pro" / "pro-sales-ops-pack", "n8n-sales-ops-pack"),
+            (ASSETS / "gumroad-n8n-sales-ops-pack-1280x720.png", "cover-preview.png"),
+        ],
+    },
+    {
+        "zip_name": "KadroKit-n8n-Finance-Ops-Pack-Pro.zip",
+        "sources": [
+            (ROOT / "products" / "n8n-packs" / "pro" / "pro-finance-ops-pack", "n8n-finance-ops-pack"),
+            (ASSETS / "gumroad-n8n-finance-ops-pack-1280x720.png", "cover-preview.png"),
+        ],
+    },
+    {
+        "zip_name": "KadroKit-n8n-Growth-Ops-Pack-Pro.zip",
+        "sources": [
+            (ROOT / "products" / "n8n-packs" / "pro" / "pro-growth-ops-pack", "n8n-growth-ops-pack"),
+            (ASSETS / "gumroad-n8n-growth-ops-pack-1280x720.png", "cover-preview.png"),
+        ],
+    },
+]
+
+
+def add_path(zf: zipfile.ZipFile, src: pathlib.Path, arc_prefix: str) -> int:
+    if not src.exists():
+        raise FileNotFoundError(f"Missing bundle source: {src}")
+    if src.is_file():
+        zf.write(src, arc_prefix)
+        return 1
+    count = 0
+    for item in sorted(src.rglob("*")):
+        if item.is_file():
+            rel = item.relative_to(src)
+            zf.write(item, str(pathlib.PurePosixPath(arc_prefix) / rel.as_posix()))
+            count += 1
+    return count
+
+
+def main() -> None:
+    DIST.mkdir(parents=True, exist_ok=True)
+    for bundle in BUNDLES:
+        out_path = DIST / bundle["zip_name"]
+        files_added = 0
+        with zipfile.ZipFile(out_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for src, arc_prefix in bundle["sources"]:
+                files_added += add_path(zf, src, arc_prefix)
+        size_kb = out_path.stat().st_size / 1024
+        print(f"OK {bundle['zip_name']}: {files_added} files ({size_kb:.1f} KB)")
+
+
+if __name__ == "__main__":
+    main()
