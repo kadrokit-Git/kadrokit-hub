@@ -41,10 +41,16 @@ const HTML_ROUTES = [
 ];
 
 const STATIC_ROUTES = [
+  { route: "/404.html", type: "html" },
   { route: "/sitemap-index.xml", type: "xml" },
   { route: "/robots.txt", type: "text" },
   { route: "/kadrokit-indexnow-key.txt", type: "key" },
   { route: "/og/kadrokit-og-1200x630.png", type: "png" },
+  { route: "/downloads/n8n/free-01-lead-intake-triage.json", type: "json" },
+  { route: "/downloads/n8n/free-02-invoice-ocr-sheets.json", type: "json" },
+  { route: "/downloads/n8n/free-03-competitor-price-monitor.json", type: "json" },
+  { route: "/downloads/n8n/free-04-github-issue-to-notion.json", type: "json" },
+  { route: "/downloads/n8n/free-05-weekly-stripe-kpis-digest.json", type: "json" },
 ];
 
 const MIME_TYPES = {
@@ -452,6 +458,89 @@ const TOOL_TEST_SCRIPTS = {
       };
     })()`,
   },
+  "/tools/notion-formula-builder": {
+    inspect: () => `(() => {
+      const main = document.querySelector('main') || document.body;
+      const before = main.innerText;
+      const controls = document.querySelectorAll('input, select, textarea, button');
+      const btn = [...document.querySelectorAll('main button')].find((b) => !/copy/i.test(b.innerText)) || document.querySelector('main button');
+      if (btn) btn.click();
+      return { before, mutated: Boolean(btn || controls.length), controls: controls.length };
+    })()`,
+    verifyAfter: () => `(() => {
+      const main = document.querySelector('main') || document.body;
+      const after = main.innerText;
+      return { after, hasNaN: /\\bNaN\\b|undefined/.test(after) };
+    })()`,
+  },
+  "/tools/n8n-webhook-inspector": {
+    inspect: () => `(() => {
+      const main = document.querySelector('main') || document.body;
+      const before = main.innerText;
+      const controls = document.querySelectorAll('input, select, textarea, button');
+      const btn = [...document.querySelectorAll('main button')].find((b) => /sample|stripe|github|parse|format|load/i.test(b.innerText)) || document.querySelector('main button');
+      if (btn) btn.click();
+      return { before, mutated: Boolean(btn || controls.length), controls: controls.length };
+    })()`,
+    verifyAfter: () => `(() => {
+      const main = document.querySelector('main') || document.body;
+      const after = main.innerText;
+      return { after, hasNaN: /\\bNaN\\b|undefined/.test(after) };
+    })()`,
+  },
+  "/tools/ecommerce-margin-calculator": {
+    inspect: () => `(() => {
+      const main = document.querySelector('main') || document.body;
+      const before = main.innerText;
+      const numInputs = [...document.querySelectorAll('input[type="number"], input[type="range"], input:not([type])')];
+      let mutated = false;
+      if (numInputs.length > 0) {
+        const inp = numInputs[0];
+        const next = Number(inp.value || 0) === 49 ? '59' : '49';
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        if (setter) setter.call(inp, next); else inp.value = next;
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        inp.dispatchEvent(new Event('change', { bubbles: true }));
+        mutated = true;
+      }
+      return { before, mutated, controls: numInputs.length };
+    })()`,
+    verifyAfter: () => `(() => {
+      const main = document.querySelector('main') || document.body;
+      const after = main.innerText;
+      return { after, hasNaN: /\\bNaN\\b|undefined/.test(after) };
+    })()`,
+  },
+  "/tools/csv-json-cleaner": {
+    inspect: () => `(() => {
+      const main = document.querySelector('main') || document.body;
+      const before = main.innerText;
+      const controls = document.querySelectorAll('input, select, textarea, button');
+      const btn = [...document.querySelectorAll('main button')].find((b) => /sample|clean|convert|load/i.test(b.innerText)) || document.querySelector('main button');
+      if (btn) btn.click();
+      return { before, mutated: Boolean(btn || controls.length), controls: controls.length };
+    })()`,
+    verifyAfter: () => `(() => {
+      const main = document.querySelector('main') || document.body;
+      const after = main.innerText;
+      return { after, hasNaN: /\\bNaN\\b|undefined/.test(after) };
+    })()`,
+  },
+  "/tools/markdown-to-notion": {
+    inspect: () => `(() => {
+      const main = document.querySelector('main') || document.body;
+      const before = document.getElementById('mn-output')?.value || main.innerText;
+      const controls = document.querySelectorAll('input, select, textarea, button');
+      const btn = document.getElementById('mn-sample-btn');
+      if (btn) btn.click();
+      return { before, mutated: Boolean(btn), controls: controls.length };
+    })()`,
+    verifyAfter: () => `(() => {
+      const out = document.getElementById('mn-output')?.value || '';
+      const after = (document.querySelector('main') || document.body).innerText + out;
+      return { after, hasNaN: /\\bNaN\\b|undefined/.test(after) };
+    })()`,
+  },
 };
 
 async function runPlaywrightChecks(playwright, baseUrl, browserExe) {
@@ -710,7 +799,17 @@ async function main() {
       const res = await fetch(`${baseUrl}${route}`);
       const buf = Buffer.from(await res.arrayBuffer());
       let ok = res.status === 200 && buf.length > 0;
-      if (ok && type === "xml") {
+      if (ok && type === "html") {
+        const txt = buf.toString("utf8");
+        ok = /<html[\s>]/i.test(txt) && /<body[\s>]/i.test(txt);
+      } else if (ok && type === "json") {
+        try {
+          const parsed = JSON.parse(buf.toString("utf8"));
+          ok = Boolean(parsed && Array.isArray(parsed.nodes) && parsed.nodes.length > 0);
+        } catch {
+          ok = false;
+        }
+      } else if (ok && type === "xml") {
         const txt = buf.toString("utf8");
         ok = /<(sitemapindex|urlset)\b/i.test(txt);
       } else if (ok && type === "key") {

@@ -11,7 +11,11 @@ Build a clean, operator-ready Notion workspace in under 10 minutes using `bluepr
 | CSV Quick-Import Datasets | 1 Starter CSV | Full `sample-data/` Pack (3 CSVs) |
 | Companion Excel Model & Calculators | Web Calculator Only | Full Formula-Driven `.xlsx` + SOPs |
 
-## Step-by-Step Setup
+## Option A: 1-Click Notion Template Duplicate (Recommended)
+1. Open the public **Freelance & Agency Client Portal OS** Notion template link provided in your Gumroad receipt email or Notion Marketplace listing.
+2. Click **Duplicate** (top-right) to copy all 3 linked databases, sample rows, and pre-embedded KadroKit dark-tech widgets straight into your Notion workspace.
+
+## Option B: Step-by-Step Manual / CSV Setup
 
 1. **Create a Parent Page** in Notion titled `Freelance & Agency Client Portal OS`.
 2. **Import Sample Databases** via Notion **... -> Import -> CSV** using the files below:
@@ -25,7 +29,7 @@ Build a clean, operator-ready Notion workspace in under 10 minutes using `bluepr
 - **Client Timezones**: `https://kadrokit.pages.dev/widgets/world-clock?theme=dark&accent=22D3EE&title=Client%20Timezones&embed=1`
 5. **Connect Companion Tools:**
 - **Free Web Tool:** https://kadrokit.pages.dev/tools/freelance-rate-calculator
-- **Companion Excel Workbook:** `products/spreadsheets/KadroKit-Freelance-Finance-Tax-OS.xlsx`
+- **Companion Excel Workbook:** `KadroKit-Freelance-Finance-Tax-OS.xlsx` (included in your download ZIP root)
 
 ## Support & Customization
 Questions or custom workspace requests? Contact `kadrokit.hq@gmail.com` or browse all tools at `https://kadrokit.pages.dev`.

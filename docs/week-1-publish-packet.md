@@ -1,7 +1,7 @@
 # KadroKit Wave 1 — Week 1 Publish Packet
 
 - **Brand:** KadroKit (`kadrokit.hq@gmail.com`)
-- **Live Web Hub (Deployed):** [https://kadrokit.pages.dev](https://kadrokit.pages.dev) (Cloudflare Pages project `kadrokit`, deployment `033ab35e-65bd-492c-9a59-4a6befa659fc`)
+- **Live Web Hub (Deployed):** [https://kadrokit.pages.dev](https://kadrokit.pages.dev) (Cloudflare Pages project `kadrokit`, deployment `2b05efc7-a890-47cf-8860-5fabcb16acfd`)
 - **GitHub Repository:** `https://github.com/kadrokit-Git/kadrokit-hub`
 - **Gumroad Storefront:** `https://kadrokit.gumroad.com`
 - **Payout Route:** PayPal ID `YG7QPCT26X57L`
@@ -10,21 +10,22 @@
 
 ## 1. Live Web Hub & Embeddable Widgets (`https://kadrokit.pages.dev`)
 
-All 19 Astro static pages and 23 routes (8 interactive micro-tools, 4 Notion-embeddable widgets, packs catalog, legal/about pages, sitemap, robots, and OG card) are live on Cloudflare Pages.
+All 20 Astro static pages (including `/404.html`) and 29 verified routes (8 interactive micro-tools, 4 Notion-embeddable widgets with `Content-Security-Policy: frame-ancestors *`, packs catalog with direct `.json` downloads, legal/about pages, sitemap, robots, and OG card) are live on Cloudflare Pages.
 
 | Category | Route | Status |
 | :--- | :--- | :--- |
 | Hub Landing | `https://kadrokit.pages.dev/` | Live |
-| Pro Packs Catalog | `https://kadrokit.pages.dev/packs/` | Live |
+| Pro Packs & Free `.json` Downloads | `https://kadrokit.pages.dev/packs/` | Live |
+| Direct n8n Starter Downloads (5) | `/downloads/n8n/free-01-lead-intake-triage.json` .. `free-05-weekly-stripe-kpis-digest.json` | Live |
 | Micro-Tools (8) | `/tools/notion-formula-builder/`, `/tools/n8n-cron-builder/`, `/tools/n8n-webhook-inspector/`, `/tools/freelance-rate-calculator/`, `/tools/saas-unit-economics/`, `/tools/ecommerce-margin-calculator/`, `/tools/csv-json-cleaner/`, `/tools/markdown-to-notion/` | Live |
 | Notion Widgets (4) | `/widgets/progress/`, `/widgets/pomodoro/`, `/widgets/world-clock/`, `/widgets/countdown/` (supports `?theme=dark&embed=1`) | Live |
-| SEO / Discovery | `/sitemap-index.xml`, `/robots.txt`, `/og/kadrokit-og-1200x630.png`, `/kadrokit-indexnow-key.txt` | Live |
+| Custom 404 & SEO / Discovery | `/404.html`, `/sitemap-index.xml`, `/robots.txt`, `/og/kadrokit-og-1200x630.png`, `/kadrokit-indexnow-key.txt` | Live |
 
 ---
 
 ## 2. Live Notion Systems (`Kadrokit’s Space`) & 3-Click Marketplace Publish
 
-All 4 Notion systems + root studio page are live in `Kadrokit’s Space`, complete with interactive databases, seeded sample rows, and embedded `https://kadrokit.pages.dev/widgets/*?theme=dark&embed=1` blocks.
+All 4 Notion systems + root studio page are live in `Kadrokit’s Space` with branded `kadrokit-og-1200x630.png` page covers, Getting Started toggle checklists, 10 inline databases, 42 seeded sample rows (with realistic 2026 dates backfilled), and embedded `https://kadrokit.pages.dev/widgets/*?theme=dark&embed=1` blocks.
 
 - **Root Studio Hub:** `KadroKit — Wave 1 Template Studio`
   - URL: `https://app.notion.com/p/42a68f0c650b811c804cde27d6d00914?pvs=204`
@@ -37,51 +38,55 @@ All 4 Notion systems + root studio page are live in `Kadrokit’s Space`, comple
 | 4 | `E-Commerce COGS & Profit Command Center (KadroKit)` | `https://app.notion.com/p/42a68f0c650b81a3994edf13138e102d?pvs=204` | `ecommerce-cogs-lite` (`$0+`) -> `ecommerce-profit-command` (`$24`) | `notion-ecommerce-profit-command-1600x900.png` |
 
 ### 3-Click Publish Steps per Notion Page
-1. Open the Notion URL above -> click **Share** (top-right) -> **Publish** -> toggle **Publish to web** ON and ensure **Allow duplicate as template** is enabled; copy the public `*.notion.site` share link.
+1. Open each Notion URL above -> click **Share** (top-right) -> **Publish** -> toggle **Publish to web** ON and ensure **Allow duplicate as template** is enabled; copy the public `*.notion.site` duplicate link.
 2. Open the Notion Marketplace Creator portal -> **Submit template** -> paste the public template link, upload the matching `1600x900` PNG from `assets/rendered/`, and paste the title, categories, tags, and description from `docs/listings/notion-marketplace-listings.md`.
-3. Add the matching Gumroad Pro link (`https://kadrokit.gumroad.com/l/<pro-slug>`) inside the top **"Upgrade to Pro"** callout on each template page (and optionally replace `[DUPLICATE_LINK]` inside the Gumroad Pro ZIP `README-NOTION-LINK.md` files once your public duplicate URL is minted).
+3. Add your live public duplicate link into each Gumroad product's receipt/content page so buyers can either duplicate in 1 click or import the bundled `.csv` + `.xlsx` files.
 
 ---
 
-## 3. Gumroad Upload Table (`products/dist/` + `assets/rendered/`)
+## 3. Gumroad Upload Table — All 13 Ready ZIPs (`products/dist/` + `assets/rendered/`)
 
 - **Storefront Banner:** `assets/rendered/kadrokit-banner-1600x400.png`
 - **Ready-to-Paste Product Copy:** `docs/listings/gumroad-listings.md`
+- **Rebuild All 13 ZIPs Anytime:** `python scripts/package_zips.py`
 - **Gumroad Growth Notes:**
-  - Reaching **`$100` in total sales** + verified payouts unlocks **Gumroad Discover** algorithmic traffic (consider seeding initial sales via bundles or `$0+` Pay-What-You-Want upgrades).
-  - Enable **Gumroad Affiliates at `30%` commission** on all 7 Pro packs once live so automation newsletters and creators can promote `kadrokit.gumroad.com`.
+  - Reaching **`$100` in total sales** + verified payouts unlocks **Gumroad Discover** algorithmic traffic.
+  - Enable **Gumroad Affiliates at `30%` commission** on all 7 Pro packs + 2 Bundles once live.
 
-### Part A: Paid Pro Packs (7 Downloadable ZIP Bundles Ready)
+### Part A: Paid Pro Packs (7 Downloadable ZIPs)
 
 | # | Gumroad Slug | Price | Upload ZIP (`products/dist/`) | Cover PNG (`assets/rendered/`) |
 | :-: | :--- | :-: | :--- | :--- |
-| 1 | `freelance-agency-os` | `$24` | `KadroKit-Freelance-Agency-OS-Pro.zip` (523.0 KB) | `gumroad-freelance-agency-os-1280x720.png` |
-| 2 | `indie-saas-launch-os` | `$29` | `KadroKit-Indie-SaaS-Launch-OS-Pro.zip` (522.9 KB) | `gumroad-indie-saas-launch-os-1280x720.png` |
-| 3 | `job-search-interview-crm` | `$15` | `KadroKit-Job-Search-Interview-CRM-Pro.zip` (508.5 KB) | `gumroad-job-search-interview-crm-1280x720.png` |
-| 4 | `ecommerce-profit-command` | `$24` | `KadroKit-Ecommerce-Profit-Command-Pro.zip` (523.5 KB) | `gumroad-ecommerce-profit-command-1280x720.png` |
-| 5 | `n8n-sales-ops-pack` | `$39` | `KadroKit-n8n-Sales-Ops-Pack-Pro.zip` (535.1 KB) | `gumroad-n8n-sales-ops-pack-1280x720.png` |
-| 6 | `n8n-finance-ops-pack` | `$29` | `KadroKit-n8n-Finance-Ops-Pack-Pro.zip` (518.9 KB) | `gumroad-n8n-finance-ops-pack-1280x720.png` |
-| 7 | `n8n-growth-ops-pack` | `$39` | `KadroKit-n8n-Growth-Ops-Pack-Pro.zip` (528.1 KB) | `gumroad-n8n-growth-ops-pack-1280x720.png` |
+| 1 | `freelance-agency-os` | `$24` | `KadroKit-Freelance-Agency-OS-Pro.zip` (523.2 KB) | `gumroad-freelance-agency-os-1280x720.png` |
+| 2 | `indie-saas-launch-os` | `$29` | `KadroKit-Indie-SaaS-Launch-OS-Pro.zip` (523.1 KB) | `gumroad-indie-saas-launch-os-1280x720.png` |
+| 3 | `job-search-interview-crm` | `$15` | `KadroKit-Job-Search-Interview-CRM-Pro.zip` (508.7 KB) | `gumroad-job-search-interview-crm-1280x720.png` |
+| 4 | `ecommerce-profit-command` | `$24` | `KadroKit-Ecommerce-Profit-Command-Pro.zip` (523.7 KB) | `gumroad-ecommerce-profit-command-1280x720.png` |
+| 5 | `n8n-sales-ops-pack` | `$39` | `KadroKit-n8n-Sales-Ops-Pack-Pro.zip` (535.8 KB) | `gumroad-n8n-sales-ops-pack-1280x720.png` |
+| 6 | `n8n-finance-ops-pack` | `$29` | `KadroKit-n8n-Finance-Ops-Pack-Pro.zip` (519.7 KB) | `gumroad-n8n-finance-ops-pack-1280x720.png` |
+| 7 | `n8n-growth-ops-pack` | `$39` | `KadroKit-n8n-Growth-Ops-Pack-Pro.zip` (528.8 KB) | `gumroad-n8n-growth-ops-pack-1280x720.png` |
 
-> **Optional Bundles (from `docs/listings/gumroad-listings.md`):**
-> - **KadroKit Notion Operator Bundle** (`$69`, `$92` individual value — all 4 Notion + Excel ZIPs)
-> - **KadroKit n8n Automation Suite** (`$79`, `$107` individual value — all 3 n8n Pro ZIPs, 20 workflows)
+### Part B: Free Lite Lead Magnets (`$0+` PWYW — 4 Downloadable ZIPs)
 
-### Part B: Free Lite Lead Magnets (`$0+` PWYW — Publish via Notion Duplicate Link or Lite Setup Pack)
-
-| # | Gumroad Slug | Price | Cover PNG (`assets/rendered/`) | Delivery |
+| # | Gumroad Slug | Price | Upload ZIP (`products/dist/`) | Cover PNG (`assets/rendered/`) |
 | :-: | :--- | :-: | :--- | :--- |
-| 8 | `freelance-portal-lite` | `$0+` | `gumroad-freelance-portal-lite-1280x720.png` | Public Notion duplicate URL + link to `https://kadrokit.pages.dev/widgets/world-clock` |
-| 9 | `saas-launch-lite` | `$0+` | `gumroad-saas-launch-lite-1280x720.png` | Public Notion duplicate URL + link to `https://kadrokit.pages.dev/widgets/countdown` |
-| 10 | `job-crm-lite` | `$0+` | `gumroad-job-crm-lite-1280x720.png` | Public Notion duplicate URL + link to `https://kadrokit.pages.dev/widgets/pomodoro` |
-| 11 | `ecommerce-cogs-lite` | `$0+` | `gumroad-ecommerce-cogs-lite-1280x720.png` | Public Notion duplicate URL + link to `https://kadrokit.pages.dev/tools/ecommerce-margin-calculator` |
+| 8 | `freelance-portal-lite` | `$0+` | `KadroKit-Freelance-Portal-Lite.zip` (503.4 KB) | `gumroad-freelance-portal-lite-1280x720.png` |
+| 9 | `saas-launch-lite` | `$0+` | `KadroKit-SaaS-Launch-Lite.zip` (503.6 KB) | `gumroad-saas-launch-lite-1280x720.png` |
+| 10 | `job-crm-lite` | `$0+` | `KadroKit-Job-CRM-Lite.zip` (497.7 KB) | `gumroad-job-crm-lite-1280x720.png` |
+| 11 | `ecommerce-cogs-lite` | `$0+` | `KadroKit-Ecommerce-COGS-Lite.zip` (505.7 KB) | `gumroad-ecommerce-cogs-lite-1280x720.png` |
+
+### Part C: Storefront Value Bundles (2 Downloadable ZIPs)
+
+| # | Bundle Title | Price | Upload ZIP (`products/dist/`) | Cover PNG (`assets/rendered/`) |
+| :-: | :--- | :-: | :--- | :--- |
+| 12 | `KadroKit Notion Operator Bundle` (`$92` value) | `$69` | `KadroKit-Notion-Operator-Bundle.zip` (448.1 KB) | `kadrokit-banner-1600x400.png` |
+| 13 | `KadroKit n8n Automation Suite` (`$107` value) | `$79` | `KadroKit-n8n-Automation-Suite.zip` (459.1 KB) | `kadrokit-banner-1600x400.png` |
 
 ---
 
 ## 4. n8n Creator Hub & PartnerStack Submission (`creators.n8n.io`)
 
 - **Ready-to-Paste Listings:** `docs/listings/n8n-gallery-listings.md`
-- **Validated Free Starter JSONs (`products/n8n-packs/free/`):**
+- **Validated Free Starter JSONs (`products/n8n-packs/free/` and live at `kadrokit.pages.dev/downloads/n8n/`):**
   1. `free-01-lead-intake-triage.json` — AI Lead Intake & Slack/Email Triage
   2. `free-02-invoice-ocr-sheets.json` — Automated Invoice Intake to Google Sheets
   3. `free-03-competitor-price-monitor.json` — Competitor Pricing & Page Change Alert
@@ -89,21 +94,20 @@ All 4 Notion systems + root studio page are live in `Kadrokit’s Space`, comple
   5. `free-05-weekly-stripe-kpis-digest.json` — Weekly Stripe Revenue KPI Digest
 - **Submission Workflow:**
   1. Apply to the **n8n Affiliate Program (PartnerStack)** and obtain your personal n8n Cloud referral link.
-  2. In `docs/listings/n8n-gallery-listings.md`, replace `[N8N_AFFILIATE_URL]` with your live PartnerStack link.
+  2. In `docs/listings/n8n-gallery-listings.md` (and `web-hub/src/data/catalog.ts` -> `BRAND.n8nAffiliateUrl`), replace `[N8N_AFFILIATE_URL]` / `?ref=kadrokit` with your live PartnerStack link.
   3. Sign in at `https://creators.n8n.io` with `kadrokit.hq@gmail.com` and submit **1 workflow at a time** (start with `free-01-lead-intake-triage.json`) until **3 templates are approved**, unlocking **Verified Creator** status and organic n8n template-gallery traffic.
 
 ---
 
 ## 5. GitHub Push & CI Secrets (`github.com/kadrokit-Git/kadrokit-hub`)
 
-Push the committed `main` branch using the KadroKit GitHub account (`kadrokit-Git`):
+`https://github.com/kadrokit-Git/kadrokit-hub` does not exist on GitHub yet (`HTTP 404`) and `gh` CLI is not installed on this machine. Follow these 2 exact steps:
+
+1. Signed in as **`kadrokit-Git`**, create an empty public repository named **`kadrokit-hub`** at `https://github.com/new` (leave *Add a README*, *.gitignore*, and *License* unchecked).
+2. Run this exact PowerShell command (Windows Git Credential Manager `manager` is already enabled and will sign in cleanly):
 
 ```powershell
-# 1. Authenticate GitHub CLI as kadrokit-Git (browser or PAT prompt)
-gh auth login
-
-# 2. Push main branch to origin (https://github.com/kadrokit-Git/kadrokit-hub.git)
-git push -u origin main
+Set-Location "c:\Users\HP\Downloads\AntiGravity\MONEY"; git push -u origin main
 ```
 
 To activate the included `.github/workflows/deploy-pages.yml` auto-deploy & IndexNow workflow, set these two repository secrets in **Settings -> Secrets and variables -> Actions**:

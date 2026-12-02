@@ -1,0 +1,213 @@
+{
+  "name": "KadroKit Free 05 \u2014 Weekly Stripe Revenue KPI Digest",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## KadroKit Free #05: Weekly Stripe Revenue KPI Digest\n\n1. Runs every Monday at 08:00 UTC.\n2. Connect your Stripe Restricted API credential (`stripeApi`) in both HTTP Request nodes.\n3. Connect Slack (or swap for Email) to post the weekly MRR, Gross Volume, Refund Rate & New Customer summary.\n\nUpgrade to **n8n Finance & Bookkeeping Ops Pack**: https://kadrokit.gumroad.com/l/n8n-finance-ops-pack",
+        "height": 290,
+        "width": 460,
+        "color": 4
+      },
+      "id": "3d62b811-9561-582f-bcc7-b62149589fe3",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        140,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "f1b714d1-053d-526e-9c39-9c80f430ddea",
+      "name": "Monday 08:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const nowSec = Math.floor(Date.now() / 1000);\nconst sevenDaysAgo = nowSec - (7 * 86400);\nreturn [{ json: { start_ts: sevenDaysAgo, end_ts: nowSec, window_label: new Date(sevenDaysAgo * 1000).toISOString().slice(0,10) + ' to ' + new Date(nowSec * 1000).toISOString().slice(0,10) } }];"
+      },
+      "id": "c2ea7695-5f49-5522-a296-2b753cb0ef50",
+      "name": "Compute 7-Day Window",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.stripe.com/v1/charges",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "stripeApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "created[gte]",
+              "value": "={{ $json.start_ts }}"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "4327104b-f923-571a-80e3-c904f30b3b29",
+      "name": "Fetch Stripe Charges (7d)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        440
+      ],
+      "credentials": {
+        "stripeApi": {
+          "id": "REPLACE_WITH_STRIPE_CRED_ID",
+          "name": "Stripe Restricted Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const charges = $input.first().json.data || [];\nconst windowLabel = $('Compute 7-Day Window').first().json.window_label;\nlet grossCents = 0;\nlet refundedCents = 0;\nlet paidCount = 0;\nconst customers = new Set();\nfor (const c of charges) {\n  if (c.paid && c.status === 'succeeded') {\n    grossCents += Number(c.amount || 0);\n    refundedCents += Number(c.amount_refunded || 0);\n    paidCount += 1;\n    if (c.customer) customers.add(c.customer);\n  }\n}\nconst grossUsd = (grossCents / 100).toFixed(2);\nconst netUsd = ((grossCents - refundedCents) / 100).toFixed(2);\nconst refundUsd = (refundedCents / 100).toFixed(2);\nconst aovUsd = paidCount > 0 ? ((grossCents / 100) / paidCount).toFixed(2) : '0.00';\nreturn [{ json: { window_label: windowLabel, paid_orders: paidCount, unique_customers: customers.size, gross_usd: grossUsd, refunded_usd: refundUsd, net_usd: netUsd, aov_usd: aovUsd } }];"
+      },
+      "id": "570ce777-6bbe-5aca-9f81-91318a705a0d",
+      "name": "Aggregate Revenue KPIs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        940,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000METRICS0",
+          "mode": "id"
+        },
+        "text": "=:bar_chart: *Weekly Stripe KPI Digest* (`{{ $json.window_label }}`)\n\u2022 *Net Revenue:* ${{ $json.net_usd }}\n\u2022 *Gross Volume:* ${{ $json.gross_usd }} ({{ $json.paid_orders }} orders)\n\u2022 *Refunds:* ${{ $json.refunded_usd }}\n\u2022 *AOV:* ${{ $json.aov_usd }} | *Unique Customers:* {{ $json.unique_customers }}",
+        "otherOptions": {}
+      },
+      "id": "de740933-c4ad-5855-b67f-37af4737c3f2",
+      "name": "Post Weekly Digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        440
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Monday 08:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Compute 7-Day Window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute 7-Day Window": {
+      "main": [
+        [
+          {
+            "node": "Fetch Stripe Charges (7d)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Stripe Charges (7d)": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Revenue KPIs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Revenue KPIs": {
+      "main": [
+        [
+          {
+            "node": "Post Weekly Digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "f79924b4-736a-5a9a-973a-b0d2a2edf438",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "d24d679a-a9a1-5185-a805-7a034fd544a2",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "a13109eb-8886-598e-a56f-67af5d256d72",
+      "name": "free"
+    },
+    {
+      "id": "126f017b-2e1b-51ef-9585-ea51fa84e582",
+      "name": "stripe"
+    },
+    {
+      "id": "befdfc66-66a6-5eaf-8955-3c71c3ed03aa",
+      "name": "kpi-digest"
+    }
+  ]
+}

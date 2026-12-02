@@ -1,0 +1,266 @@
+{
+  "name": "KadroKit Free 03 \u2014 Competitor Pricing & Page Change Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## KadroKit Free #03: Competitor Pricing & Page Change Alert\n\n1. Edit `Competitor Targets` with the public pricing URLs you track.\n2. Uses workflow static data (`$getWorkflowStaticData('global')`) to hash pricing text and detect diffs without needing an external DB.\n3. Connect your Slack credential to receive instant pricing change alerts.\n\nWant multi-channel changelog & SERP tracking? See **n8n Growth Ops Pack**: https://kadrokit.gumroad.com/l/n8n-growth-ops-pack",
+        "height": 290,
+        "width": 460,
+        "color": 4
+      },
+      "id": "01412f00-7cdc-5896-9209-a170ea9666f5",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        140,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "b286747b-3bf5-5a31-9b24-23e870ad5013",
+      "name": "Every 6 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  { json: { competitor: 'Competitor A', url: 'https://example.com/pricing' } },\n  { json: { competitor: 'Competitor B', url: 'https://example.org/plans' } }\n];"
+      },
+      "id": "b4818390-f35d-5046-b12c-4300485ab033",
+      "name": "Competitor Targets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "id": "467dda37-c5cb-5ffb-b22a-27d0b9bd4321",
+      "name": "Fetch Pricing Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst staticData = $getWorkflowStaticData('global');\nstaticData.hashes = staticData.hashes || {};\nconst items = $input.all();\nconst targets = $('Competitor Targets').all();\nconst out = [];\nfor (let i = 0; i < items.length; i++) {\n  const meta = targets[i].json;\n  const html = String(items[i].json.data || items[i].json.body || '');\n  const cleanText = html.replace(/<script[\\s\\S]*?<\\/script>/gi, ' ').replace(/<style[\\s\\S]*?<\\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim();\n  const prices = (cleanText.match(/\\$\\s?\\d+(?:,\\d{3})*(?:\\.\\d{2})?(?:\\s*\\/\\s*(?:mo|month|yr|year))?/gi) || []).slice(0, 12);\n  const fingerprint = crypto.createHash('sha256').update(prices.join('|') || cleanText.slice(0, 2000)).digest('hex').slice(0, 16);\n  const prev = staticData.hashes[meta.competitor];\n  const changed = Boolean(prev && prev !== fingerprint);\n  staticData.hashes[meta.competitor] = fingerprint;\n  out.push({ json: { competitor: meta.competitor, url: meta.url, changed, prev_hash: prev || 'initial_baseline', new_hash: fingerprint, detected_prices: prices } });\n}\nreturn out;"
+      },
+      "id": "3add9b8c-cfff-5a77-959c-3416bbfccfdd",
+      "name": "Extract Prices & Diff Hash",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "f6dc3b68-c2a6-5d14-8170-f8dc27a61472",
+              "leftValue": "={{ $json.changed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c41de550-abe9-59a3-9535-02cdb4680bfd",
+      "name": "Pricing Changed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1160,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000INTEL00",
+          "mode": "id"
+        },
+        "text": "=:rotating_light: *Pricing Change Detected:* {{ $json.competitor }}\nURL: {{ $json.url }}\nObserved Prices: {{ $json.detected_prices.join(', ') || 'See page diff' }}\nHash: `{{ $json.prev_hash }}` \u2192 `{{ $json.new_hash }}`",
+        "otherOptions": {}
+      },
+      "id": "615d58c0-aa97-538b-a00b-8f4840677385",
+      "name": "Send Slack Price Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1420,
+        340
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f4c28e24-cc14-5b2e-94fd-c90bad66ea59",
+              "name": "status",
+              "value": "no_change",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9e656b30-9db6-5c7e-94c0-fe38b39eb959",
+      "name": "No Change Recorded",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1420,
+        540
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every 6 Hours": {
+      "main": [
+        [
+          {
+            "node": "Competitor Targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Competitor Targets": {
+      "main": [
+        [
+          {
+            "node": "Fetch Pricing Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Pricing Page": {
+      "main": [
+        [
+          {
+            "node": "Extract Prices & Diff Hash",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Prices & Diff Hash": {
+      "main": [
+        [
+          {
+            "node": "Pricing Changed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pricing Changed?": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Price Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Change Recorded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "6bb01bf7-5237-5afc-a5d9-11d09187b1ad",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "ca9fe3c4-d9f8-590d-846f-9e289b46ffa6",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "a13109eb-8886-598e-a56f-67af5d256d72",
+      "name": "free"
+    },
+    {
+      "id": "a3542f7b-3f2f-552c-89e4-e029d8df4202",
+      "name": "growth"
+    },
+    {
+      "id": "d5ea0360-2041-5f84-acb1-6ebe72bc65d5",
+      "name": "competitor-intel"
+    }
+  ]
+}

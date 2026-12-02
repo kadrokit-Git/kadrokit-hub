@@ -1,0 +1,357 @@
+{
+  "name": "KadroKit Free 01 \u2014 AI Lead Intake & Slack/Email Triage",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## KadroKit Free #01: AI Lead Intake & Triage\n\n1. Copy the Webhook URL from `Inbound Lead Webhook`.\n2. Connect your OpenAI API credential in `AI Lead Scorer (OpenAI)`.\n3. Connect Slack & SMTP/Email credentials for hot vs. nurture routing.\n4. Set `SLACK_CHANNEL_ID` and `OPS_FROM_EMAIL` in n8n Variables or node fields.\n\nUpgrade to **n8n AI Sales Ops Pack (8 Workflows)** at https://kadrokit.gumroad.com/l/n8n-sales-ops-pack",
+        "height": 290,
+        "width": 460,
+        "color": 4
+      },
+      "id": "6bb2d7b6-b132-5f32-8c6a-049e9f169f7b",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        140,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kadrokit-lead-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "add918c7-71be-5100-84fb-8297f79a9389",
+      "name": "Inbound Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        220,
+        440
+      ],
+      "webhookId": "90a03e2b-4c5b-50dd-a919-62d5583d49b6"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e5ca8bdd-6a7b-5e08-8eb3-0d74ef0e42b8",
+              "name": "full_name",
+              "value": "={{ $json.body.name || $json.name || 'Unknown Lead' }}",
+              "type": "string"
+            },
+            {
+              "id": "8051213c-1de7-58cf-ba77-0ed79cf5292e",
+              "name": "email",
+              "value": "={{ ($json.body.email || $json.email || '').toLowerCase().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "61324ede-8906-5ca5-a267-199f35c07728",
+              "name": "company",
+              "value": "={{ $json.body.company || $json.company || 'Independent' }}",
+              "type": "string"
+            },
+            {
+              "id": "1fb0bf94-c5fa-5772-b140-f64c37f2200a",
+              "name": "budget_usd",
+              "value": "={{ Number($json.body.budget || $json.budget || 0) }}",
+              "type": "number"
+            },
+            {
+              "id": "55520739-7729-5d44-aafe-adf56153816e",
+              "name": "message",
+              "value": "={{ $json.body.message || $json.message || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "9cc73bc1-123d-519c-9757-5a6dde42a2ab",
+              "name": "received_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fa1d9a83-3ea1-546c-a5cc-f57c331b1099",
+      "name": "Normalize Lead Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: 'Score B2B inbound leads 0-100 and return JSON: {\"score\": number, \"tier\": \"HOT\"|\"WARM\"|\"LOW\", \"summary\": string, \"next_step\": string}.' }, { role: 'user', content: `Name: ${$json.full_name}\\nCompany: ${$json.company}\\nBudget: $${$json.budget_usd}\\nMessage: ${$json.message}` }] }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "0fee7b32-7ea2-5bdd-b610-336f085bbe89",
+      "name": "AI Lead Scorer (OpenAI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        440
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CRED_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $('Normalize Lead Payload').first().json;\nlet ai = { score: 50, tier: 'WARM', summary: 'Manual review needed', next_step: 'Send intro email' };\ntry {\n  const raw = $input.first().json.choices?.[0]?.message?.content || '{}';\n  ai = { ...ai, ...JSON.parse(raw) };\n} catch (err) {\n  if (lead.budget_usd >= 3000) { ai.score = 85; ai.tier = 'HOT'; }\n}\nreturn [{ json: { ...lead, score: Number(ai.score || 0), tier: ai.tier, summary: ai.summary, next_step: ai.next_step } }];"
+      },
+      "id": "cd5d7454-b0a9-5491-8ad5-1a5a2ea633ef",
+      "name": "Parse Score JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        940,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "9f25a1b9-2ed3-54bf-bdb5-51812a41aa56",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": 75,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2e057be-15cb-51ac-a7af-408f5c0cc055",
+      "name": "Is High-Intent Lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1180,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C000SALES00",
+          "mode": "id"
+        },
+        "text": "=:fire: *HOT Lead ({{ $json.score }}/100)* \u2014 *{{ $json.full_name }}* ({{ $json.company }})\n\u2022 Email: {{ $json.email }}\n\u2022 Budget: ${{ $json.budget_usd }}\n\u2022 AI Summary: {{ $json.summary }}\n\u2022 Next Step: {{ $json.next_step }}",
+        "otherOptions": {}
+      },
+      "id": "e8fc88cd-3840-5902-9a1e-6db5eef2b078",
+      "name": "Alert Sales on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        320
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CRED_ID",
+          "name": "Slack Workspace"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "kadrokit.hq@gmail.com",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ `Thanks for reaching out, ${$json.full_name}` }}",
+        "emailFormat": "text",
+        "text": "={{ `Hi ${$json.full_name},\\n\\nThanks for contacting our team regarding ${$json.company}. We received your note and will reply within 1 business day.\\n\\nRecommended next step: ${$json.next_step}` }}",
+        "options": {}
+      },
+      "id": "7b3bbcfe-84cd-5eb9-871c-7d6cbd8a955c",
+      "name": "Send Nurture Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1440,
+        560
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CRED_ID",
+          "name": "SMTP Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, tier: $json.tier, score: $json.score }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "c7c49aa0-37f7-51b7-8179-e6d08a450b0b",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1700,
+        440
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Inbound Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lead Payload": {
+      "main": [
+        [
+          {
+            "node": "AI Lead Scorer (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Lead Scorer (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Parse Score JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Score JSON": {
+      "main": [
+        [
+          {
+            "node": "Is High-Intent Lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is High-Intent Lead?": {
+      "main": [
+        [
+          {
+            "node": "Alert Sales on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Nurture Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Sales on Slack": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Nurture Email": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "2c6201c3-c958-51b1-a485-84a496af743e",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "52534fff-9dd0-52d0-95df-1eadeb12ade3",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "a13109eb-8886-598e-a56f-67af5d256d72",
+      "name": "free"
+    },
+    {
+      "id": "9e83344c-4de7-5d84-990f-f49bfcf41866",
+      "name": "sales"
+    },
+    {
+      "id": "d6a85065-8a5e-575f-bb2c-ae1640e9535a",
+      "name": "ai-triage"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout
+  title="404 — Page Not Found | KadroKit"
+  description="The page you requested could not be found on KadroKit. Explore free Notion/n8n utilities, embeddable widgets, and Pro Packs."
+  canonicalPath="/404"
+>
+  <section class="mx-auto flex max-w-4xl flex-1 flex-col items-center justify-center px-4 py-20 text-center sm:px-6">
+    <span class="rounded-full border border-[#22D3EE]/30 bg-[#22D3EE]/10 px-3 py-1 text-xs font-mono text-[#22D3EE]">
+      HTTP 404 · Route Not Found
+    </span>
+    <h1 class="mt-5 text-4xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl">
+      Signal Lost in the Pipeline
+    </h1>
+    <p class="mt-3 max-w-xl text-sm text-[#94A3B8] sm:text-base">
+      That KadroKit URL does not exist or moved. Jump straight to our free browser micro-tools, Notion embeddable widgets, or production Pro Packs below.
+    </p>
+
+    <div class="mt-8 grid w-full max-w-2xl gap-3 sm:grid-cols-2">
+      <a href="/" class="kk-card p-4 text-left hover:border-[#22D3EE]/60 transition-colors">
+        <div class="font-mono text-xs text-[#22D3EE]">/</div>
+        <div class="mt-1 text-sm font-semibold text-[#F8FAFC]">KadroKit Home</div>
+        <div class="mt-0.5 text-xs text-[#94A3B8]">Search all tools &amp; widgets</div>
+      </a>
+      <a href="/tools" class="kk-card p-4 text-left hover:border-[#22D3EE]/60 transition-colors">
+        <div class="font-mono text-xs text-[#22D3EE]">/tools</div>
+        <div class="mt-1 text-sm font-semibold text-[#F8FAFC]">8 Client-Side Micro-Tools</div>
+        <div class="mt-0.5 text-xs text-[#94A3B8]">Cron, formulas, webhooks &amp; calculators</div>
+      </a>
+      <a href="/widgets" class="kk-card p-4 text-left hover:border-[#22D3EE]/60 transition-colors">
+        <div class="font-mono text-xs text-[#22D3EE]">/widgets</div>
+        <div class="mt-1 text-sm font-semibold text-[#F8FAFC]">4 Notion Widgets</div>
+        <div class="mt-0.5 text-xs text-[#94A3B8]">Progress, Pomodoro, World Clock, Countdown</div>
+      </a>
+      <a href="/packs" class="kk-card p-4 text-left hover:border-[#34D399]/60 transition-colors">
+        <div class="font-mono text-xs text-[#34D399]">/packs</div>
+        <div class="mt-1 text-sm font-semibold text-[#F8FAFC]">Pro Packs &amp; Free Starter JSONs</div>
+        <div class="mt-0.5 text-xs text-[#94A3B8]">7 Pro Packs ($15–$39) &amp; free templates</div>
+      </a>
+    </div>
+  </section>
+</BaseLayout>

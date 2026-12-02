@@ -1,0 +1,243 @@
+{
+  "name": "KadroKit Free 04 \u2014 GitHub Issue Sync to Notion Task Database",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## KadroKit Free #04: GitHub Issue Sync to Notion Task Database\n\n1. In GitHub Repo Settings -> Webhooks, add the URL from `GitHub Issues Webhook` (events: `Issues`).\n2. Connect your Notion API credential in `Create Notion Task` and select your Tasks Database.\n3. Ensure your Notion DB has properties: `Name` (title), `Status` (status/select), `Priority` (select), `GitHub URL` (url), `Issue #` (number).\n\nPair with **Indie SaaS Launch & MRR OS**: https://kadrokit.gumroad.com/l/indie-saas-launch-os",
+        "height": 290,
+        "width": 480,
+        "color": 4
+      },
+      "id": "8dd81aab-bb6c-5990-af9d-1494bda72884",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        140,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kadrokit-github-issues",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "f6bab48d-a511-5773-94eb-aedb856a4a71",
+      "name": "GitHub Issues Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        440
+      ],
+      "webhookId": "16407624-0337-5fc3-9cbe-1d428e168e82"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "67b03493-40c0-5296-851f-29742d7982bb",
+              "leftValue": "={{ $json.body.action }}",
+              "rightValue": "opened",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "d3ddc7b2-7607-5003-ada9-5e325b038664",
+              "leftValue": "={{ $json.body.action }}",
+              "rightValue": "reopened",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "a187de14-66b4-58e3-8948-8dfe0e4d5f27",
+      "name": "Filter Opened or Reopened",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        460,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const issue = $input.first().json.body?.issue || {};\nconst repo = $input.first().json.body?.repository?.full_name || 'owner/repo';\nconst labels = (issue.labels || []).map(l => l.name.toLowerCase());\nlet priority = 'Medium';\nif (labels.some(l => l.includes('critical') || l.includes('p0') || l.includes('urgent'))) priority = 'High';\nelse if (labels.some(l => l.includes('low') || l.includes('nice'))) priority = 'Low';\nreturn [{ json: {\n  title: `[#${issue.number || 0}] ${issue.title || 'Untitled Issue'}`,\n  issue_number: Number(issue.number || 0),\n  repo,\n  priority,\n  url: issue.html_url || 'https://github.com/kadrokit-Git',\n  author: issue.user?.login || 'unknown',\n  body_preview: String(issue.body || '').slice(0, 1500)\n} }];"
+      },
+      "id": "a147f10f-2697-548f-880d-cc1e5e1ea97a",
+      "name": "Map GitHub Issue Fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "databaseId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DATABASE_ID",
+          "mode": "id"
+        },
+        "title": "={{ $json.title }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Status|select",
+              "selectValue": "Backlog"
+            },
+            {
+              "key": "Priority|select",
+              "selectValue": "={{ $json.priority }}"
+            },
+            {
+              "key": "GitHub URL|url",
+              "urlValue": "={{ $json.url }}"
+            },
+            {
+              "key": "Issue #|number",
+              "numberValue": "={{ $json.issue_number }}"
+            }
+          ]
+        },
+        "blockUi": {
+          "blockValues": [
+            {
+              "type": "paragraph",
+              "textContent": "={{ `Repo: ${$json.repo} | Author: @${$json.author}\\n\\n${$json.body_preview}` }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0105fee-a258-5e1e-b40d-213b5a4b2a38",
+      "name": "Create Notion Task",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        980,
+        340
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "REPLACE_WITH_NOTION_CRED_ID",
+          "name": "Notion Integration"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0d3b1702-a8a6-5a10-b9d2-ecd2a7a35e75",
+              "name": "skipped_action",
+              "value": "={{ $json.body.action || 'unknown' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8a1bfe56-8885-56a1-8409-dd00baecf44b",
+      "name": "Skip Non-Open Action",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        560
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "GitHub Issues Webhook": {
+      "main": [
+        [
+          {
+            "node": "Filter Opened or Reopened",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Opened or Reopened": {
+      "main": [
+        [
+          {
+            "node": "Map GitHub Issue Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip Non-Open Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map GitHub Issue Fields": {
+      "main": [
+        [
+          {
+            "node": "Create Notion Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "91bc8529-de8d-5f41-97db-64125988c9c9",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "326f69cc-a549-5f60-9e0d-d310026de98d"
+  },
+  "id": "b6ab4c2b-fead-5c3a-87b7-86dc08890665",
+  "tags": [
+    {
+      "id": "e311dde0-5aa2-5db6-a728-562d69689102",
+      "name": "kadrokit"
+    },
+    {
+      "id": "a13109eb-8886-598e-a56f-67af5d256d72",
+      "name": "free"
+    },
+    {
+      "id": "0a73968a-0392-56bc-a86a-aa8811f78103",
+      "name": "notion"
+    },
+    {
+      "id": "3ecd93d8-bf44-55ea-a1eb-96c12a71a5d1",
+      "name": "github"
+    }
+  ]
+}

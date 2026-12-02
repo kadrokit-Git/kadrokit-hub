@@ -11,7 +11,11 @@ Build a clean, operator-ready Notion workspace in under 10 minutes using `bluepr
 | CSV Quick-Import Datasets | 1 Starter CSV | Full `sample-data/` Pack (2 CSVs) |
 | Companion Excel Model & Calculators | Web Calculator Only | Full Formula-Driven `.xlsx` + SOPs |
 
-## Step-by-Step Setup
+## Option A: 1-Click Notion Template Duplicate (Recommended)
+1. Open the public **Job Search & Technical Interview CRM** Notion template link provided in your Gumroad receipt email or Notion Marketplace listing.
+2. Click **Duplicate** (top-right) to copy the Applications & Prep databases, sample rows, and embedded KadroKit widgets straight into your Notion workspace.
+
+## Option B: Step-by-Step Manual / CSV Setup
 
 1. **Create a Parent Page** in Notion titled `Job Search & Technical Interview CRM`.
 2. **Import Sample Databases** via Notion **... -> Import -> CSV** using the files below:

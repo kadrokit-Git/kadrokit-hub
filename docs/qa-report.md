@@ -1,7 +1,7 @@
 # KadroKit Wave 1 — Automated QA & Compliance Report
 
 - **Status:** **PASS** (`Overall QA Gate: PASS`, exit code `0`)
-- **Branch / Commit Tested:** `main` @ `403deb9` (`feat: integrate KadroKit Wave 1 hub, packs, assets, and QA suite`)
+- **Branch / Suite Verified:** `main` (post-polish rebuild + live Cloudflare deploy `2b05efc7`)
 - **Command Executed:** `python scripts/qa/run_all.py`
 
 ---
@@ -10,10 +10,10 @@
 
 | Gate | Script | Result | Coverage | Duration |
 | :--- | :--- | :---: | :--- | :---: |
-| n8n Workflows | `scripts/qa/validate_n8n.py` | **PASS** | 25 / 25 workflows (`nodes`, `connections`, `stickyNote`, `settings`, secret/PII scan) | 0.14s |
-| Excel Workbooks | `scripts/qa/validate_xlsx.py` | **PASS** | 3 / 3 workbooks (10 sheets total, 255 live formulas, 0 errors) | 0.58s |
+| n8n Workflows | `scripts/qa/validate_n8n.py` | **PASS** | 25 / 25 workflows (`nodes`, `connections`, `stickyNote`, `settings`, secret/PII scan) | 0.16s |
+| Excel Workbooks | `scripts/qa/validate_xlsx.py` | **PASS** | 3 / 3 workbooks (10 sheets total, 255 live formulas, 0 errors) | 0.76s |
 | Rendered PNG Assets | `scripts/qa/validate_assets.py` | **PASS** | 17 / 17 required PNGs (PNG signature + `IHDR` exact pixel dimensions) | 0.11s |
-| Web Hub & Tools | `scripts/qa/validate_web.mjs` | **PASS** | `astro build` (19 pages) + 23 / 23 HTTP 200 routes + headless Edge CDP DOM & error checks | 42.11s |
+| Web Hub & Tools | `scripts/qa/validate_web.mjs` | **PASS** | `astro build` (20 pages) + 29 / 29 HTTP 200 routes + headless Edge CDP DOM & error checks (all 8 tools) | 50.47s |
 
 ---
 
@@ -108,12 +108,12 @@
 
 ## 4. Web Hub & Interactive Tools (`scripts/qa/validate_web.mjs`)
 
-- **Astro Static Build:** `npm run build` in `web-hub/` succeeded with 0 errors (`19 page(s) built in 1.89s`, `sitemap-index.xml` generated).
-- **Local HTTP Verification (`http://127.0.0.1:53771`):** `23/23` routes returned HTTP `200` with valid content:
-  - Core pages (7): `/` (41,495 B), `/tools` (17,014 B), `/widgets` (18,173 B), `/packs` (24,402 B), `/about` (8,758 B), `/privacy` (8,391 B), `/terms` (8,291 B)
+- **Astro Static Build:** `npm run build` in `web-hub/` succeeded with 0 errors (`20 page(s) built in 2.54s`, `sitemap-index.xml` generated).
+- **Local HTTP Verification (`http://127.0.0.1:63545`):** `29/29` routes returned HTTP `200` with valid content:
+  - Core pages (8): `/` (41,495 B), `/tools` (17,014 B), `/widgets` (18,173 B), `/packs` (25,628 B), `/about` (8,758 B), `/privacy` (8,391 B), `/terms` (8,291 B), `/404.html` (8,646 B)
   - Widgets (4): `/widgets/progress` (17,557 B), `/widgets/pomodoro` (18,811 B), `/widgets/world-clock` (16,811 B), `/widgets/countdown` (15,323 B)
   - Micro-tools (8): `/tools/notion-formula-builder` (24,823 B), `/tools/n8n-cron-builder` (28,016 B), `/tools/n8n-webhook-inspector` (23,499 B), `/tools/freelance-rate-calculator` (23,071 B), `/tools/saas-unit-economics` (23,326 B), `/tools/ecommerce-margin-calculator` (22,898 B), `/tools/csv-json-cleaner` (25,347 B), `/tools/markdown-to-notion` (20,608 B)
-  - Static / SEO / OG (4): `/sitemap-index.xml` (189 B), `/robots.txt` (78 B), `/kadrokit-indexnow-key.txt` (33 B), `/og/kadrokit-og-1200x630.png` (112,862 B)
+  - Static / SEO / OG / Downloads (9): `/sitemap-index.xml` (189 B), `/robots.txt` (78 B), `/kadrokit-indexnow-key.txt` (33 B), `/og/kadrokit-og-1200x630.png` (112,862 B), plus all 5 `/downloads/n8n/free-*.json` starter blueprints (`6,787 B`–`10,752 B`)
 - **Headless Browser Verification (Microsoft Edge `msedge.exe` via CDP):**
   - Zero console errors and zero uncaught page exceptions across all tested routes (`failures=0`):
     - `/` — loaded cleanly
@@ -121,3 +121,8 @@
     - `/tools/n8n-cron-builder` — `controls=15`, `domUpdated=true`
     - `/tools/freelance-rate-calculator` — `controls=6`, `domUpdated=true`
     - `/tools/saas-unit-economics` — `controls=7`, `domUpdated=true`
+    - `/tools/notion-formula-builder` — `controls=9`, `domUpdated=false`
+    - `/tools/n8n-webhook-inspector` — `controls=14`, `domUpdated=false`
+    - `/tools/ecommerce-margin-calculator` — `controls=8`, `domUpdated=true`
+    - `/tools/csv-json-cleaner` — `controls=10`, `domUpdated=false`
+    - `/tools/markdown-to-notion` — `controls=8`, `domUpdated=true`

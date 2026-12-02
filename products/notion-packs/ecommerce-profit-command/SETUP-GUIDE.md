@@ -11,7 +11,11 @@ Build a clean, operator-ready Notion workspace in under 10 minutes using `bluepr
 | CSV Quick-Import Datasets | 1 Starter CSV | Full `sample-data/` Pack (2 CSVs) |
 | Companion Excel Model & Calculators | Web Calculator Only | Full Formula-Driven `.xlsx` + SOPs |
 
-## Step-by-Step Setup
+## Option A: 1-Click Notion Template Duplicate (Recommended)
+1. Open the public **E-Commerce COGS & Profit Command Center** Notion template link provided in your Gumroad receipt email or Notion Marketplace listing.
+2. Click **Duplicate** (top-right) to copy all databases, sample rows, and pre-embedded KadroKit dark-tech widgets straight into your Notion workspace.
+
+## Option B: Step-by-Step Manual / CSV Setup
 
 1. **Create a Parent Page** in Notion titled `E-Commerce COGS & Profit Command Center`.
 2. **Import Sample Databases** via Notion **... -> Import -> CSV** using the files below:
@@ -24,7 +28,7 @@ Build a clean, operator-ready Notion workspace in under 10 minutes using `bluepr
 - **Supplier & 3PL Hubs**: `https://kadrokit.pages.dev/widgets/world-clock?theme=dark&accent=22D3EE&title=Supplier%20%26%203PL%20Hubs&embed=1`
 5. **Connect Companion Tools:**
 - **Free Web Tool:** https://kadrokit.pages.dev/tools/ecommerce-margin-calculator
-- **Companion Excel Workbook:** `products/spreadsheets/KadroKit-Ecommerce-COGS-Profit-Command.xlsx`
+- **Companion Excel Workbook:** `KadroKit-Ecommerce-COGS-Profit-Command.xlsx` (included in your download ZIP root)
 
 ## Support & Customization
 Questions or custom workspace requests? Contact `kadrokit.hq@gmail.com` or browse all tools at `https://kadrokit.pages.dev`.
